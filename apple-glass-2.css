@@ -967,6 +967,12 @@ html body.ag2[data-ag2-welcome] #ag2-title {
     padding: 0 6px;
 }
 
+/* The welcome page comes later in #ag2-shell and spans the stage from the top: keep
+   the expand button above it (a collapsed sidebar after a reload had no way back). */
+html body.ag2:not(.ag2-phone)[data-ag2-welcome] #ag2-title {
+    z-index: 1;
+}
+
 /* == 5.8 · Menus (popover) == */
 
 html body.ag2 :is(#ag2-shell, #ag2-layer) .ag2-menu {
@@ -2669,6 +2675,14 @@ html body.ag2.immersive-mode:not(#_):not(#__) #ap-jump-latest {
         background: rgba(62, 62, 72, 0.86) !important;
     }
 
+    /* Hidden by their owners stays hidden: QR助手 folds sets and capsules into its own menu
+       (.qrq-hidden-by-plugin, mixed sets), bar toggles collapse the row, or an inline /
+       attribute hide. composer.js closes a row left without a visible capsule. */
+    html body.ag2:not(#_):not(#__) :is(#qr--bar, #qr-bar):is([data-ag2-qr-empty], [hidden], .sqrbt-toggle_button-collapsed, [style*="display: none"], [style*="display:none"]),
+    html body.ag2:not(#_):not(#__) :is(#qr--bar, #qr-bar) :is(.qrq-hidden-by-plugin, .qrq-mixed-content > :not(.qrq-whitelisted-original), [hidden], [style*="display: none"], [style*="display:none"]) {
+        display: none !important;
+    }
+
     /* ghost “+ 快速回复” after the capsules (only when there are capsules) */
     html body.ag2:not(#_):not(#__) #ag2-qr-add {
         display: none;
@@ -2687,7 +2701,7 @@ html body.ag2.immersive-mode:not(#_):not(#__) #ap-jump-latest {
         cursor: pointer;
     }
 
-    html body.ag2:not(#_):not(#__) #send_form:has(:is(#qr--bar, #qr-bar) :is(button, .qr--button)) #ag2-qr-add {
+    html body.ag2:not(#_):not(#__) #send_form[data-ag2-qr] #ag2-qr-add {
         display: inline-flex;
     }
 
@@ -6363,7 +6377,7 @@ html body.ag2[data-ag2-insp-open] :is(#sheld, #ag2-title, #ag2-tools, #ag2-welco
     }
 
     /* our nodes are only part of the character page */
-    html body.ag2 #right-nav-panel:not([data-ag2-insp="char"]) :is(.ag2-insp-hero, .ag2-insp-actions, .ag2-insp-name, .ag2-insp-addtag, .ag2-insp-card-head, .ag2-insp-sum, .ag2-insp-links, .ag2-insp-foot) {
+    html body.ag2 #right-nav-panel:not([data-ag2-insp="char"]) :is(.ag2-insp-hero, .ag2-insp-actions, .ag2-insp-name, .ag2-insp-addtag, .ag2-insp-card-head, .ag2-insp-sumbox, .ag2-insp-links, .ag2-insp-foot) {
         display: none !important;
     }
 
@@ -6612,6 +6626,51 @@ html body.ag2[data-ag2-insp-open] :is(#sheld, #ag2-title, #ag2-tools, #ag2-welco
         -webkit-line-clamp: 2;
     }
 
+    /* Cut preview: the last line fades under an accent “更多”; a tap reads the whole
+       text in place (line breaks kept) and a second tap folds it again. */
+    html body.ag2 #right-nav-panel .ag2-insp-sumbox {
+        position: relative;
+        min-width: 0;
+    }
+
+    html body.ag2 #right-nav-panel .ag2-insp-more {
+        display: none;
+        position: absolute;
+        right: 0;
+        bottom: 0;
+        color: var(--ag2-accent);
+        font-size: var(--ag2-fs-sub);
+        font-weight: 590;
+        line-height: 1.5;
+        pointer-events: none;
+    }
+
+    html body.ag2 #right-nav-panel .ag2-insp-sumbox[data-ag2-more] .ag2-insp-more {
+        display: block;
+    }
+
+    html body.ag2 #right-nav-panel .ag2-insp-sumbox[data-ag2-more] .ag2-insp-sum {
+        -webkit-mask: linear-gradient(#000 0 0) top / 100% calc(100% - 1.5em) no-repeat, linear-gradient(to left, transparent 2.4em, #000 4.4em) bottom / 100% 1.5em no-repeat;
+        mask: linear-gradient(#000 0 0) top / 100% calc(100% - 1.5em) no-repeat, linear-gradient(to left, transparent 2.4em, #000 4.4em) bottom / 100% 1.5em no-repeat;
+    }
+
+    html body.ag2 #right-nav-panel .ag2-insp-sumbox:is([data-ag2-more], [data-ag2-open]) .ag2-insp-sum {
+        cursor: pointer;
+    }
+
+    html body.ag2 #right-nav-panel [data-ag2-open] > :is(#ag2-insp-desc-sum, #ag2-insp-first-sum) {
+        display: block;
+        -webkit-line-clamp: unset;
+        overflow: visible;
+        white-space: pre-line;
+    }
+
+    html body.ag2 #right-nav-panel .ag2-insp-sum:focus-visible {
+        outline: 2px solid var(--ag2-accent);
+        outline-offset: 3px;
+        border-radius: 6px;
+    }
+
     /* “编辑”: ST's own textarea opens in place of the summary */
     html body.ag2[data-ag2-insp-open]:not(#_):not(#__) #right-nav-panel[data-ag2-insp="char"] :is(#description_textarea, #firstmessage_textarea) {
         display: none !important;
@@ -6637,8 +6696,8 @@ html body.ag2[data-ag2-insp-open] :is(#sheld, #ag2-title, #ag2-tools, #ag2-welco
         field-sizing: fixed;
     }
 
-    html body.ag2 #right-nav-panel[data-ag2-edit="desc"] #ag2-insp-desc-sum,
-    html body.ag2 #right-nav-panel[data-ag2-edit="first"] #ag2-insp-first-sum {
+    html body.ag2 #right-nav-panel[data-ag2-edit="desc"] #ag2-insp-desc-box,
+    html body.ag2 #right-nav-panel[data-ag2-edit="first"] #ag2-insp-first-box {
         display: none;
     }
 
