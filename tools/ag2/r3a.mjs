@@ -80,8 +80,16 @@ const moreSt = page => page.evaluate(() => {
         ariaLabel: b?.getAttribute('aria-label'), ariaExpanded: b?.getAttribute('aria-expanded'),
         title: b?.getAttribute('title'),
         menuOpen: !!menu, menuItems: menu ? menu.querySelectorAll('.ag2-menu-item').length : 0,
-        anim: svg ? getComputedStyle(svg).animationName + ' ' + getComputedStyle(svg).animationDuration : null,
+        // the glyph turn runs only around a swap (.ag2-swap clears itself, TT18): the last
+        // animation that started on the button, recorded by watchMoreAnim
+        anim: window.__ag2MoreAnim ?? null,
     };
+});
+const watchMoreAnim = page => page.evaluate(() => {
+    window.__ag2MoreAnim = null;
+    document.addEventListener('animationstart', e => {
+        if (e.target.closest?.('#ag2-ph-more')) window.__ag2MoreAnim = e.animationName + ' ' + getComputedStyle(e.target).animationDuration;
+    }, true);
 });
 
 // ------------------------------------------------------------------ task 1: ⋯ → ×
@@ -94,6 +102,7 @@ async function more(T) {
         await page.evaluate(() => { /* stay */ });
     }
     await T.sleep(600);
+    await watchMoreAnim(page);
     out.initial = await moreSt(page);
     await T.shot(page, `${TAG}more-00-initial`);
     // tap ⋯ → open, icon ×

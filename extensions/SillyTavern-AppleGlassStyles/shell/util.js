@@ -8,7 +8,7 @@ import {
     is_send_press, isChatSaving, getThumbnailUrl, user_avatar, online_status,
 } from '../../../../../script.js';
 import { openGroupById, openGroupChat, deleteGroupChatByName, is_group_generating } from '../../../../group-chats.js';
-import { local } from './store.js?v=20261203TT17';
+import { local } from './store.js?v=20261203TT18';
 
 export { doNavbarIconClick, getCurrentChatId, newAssistantChat };
 
@@ -103,8 +103,21 @@ export function summary(text, max = 120) {
         .replace(/[*_~`#>|]+/g, '')
         .replace(/\s+/g, ' ')
         .trim();
-    return s.length > max ? s.slice(0, max) + '…' : s;
+    return clip(s, max);
 }
+
+const graphemes = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter('zh', { granularity: 'grapheme' }) : null;
+/** Cut to `max` characters + “…” without splitting an emoji, flag or accented letter. */
+export function clip(text, max) {
+    const s = String(text ?? '');
+    if (s.length <= max) return s;
+    const parts = graphemes ? Array.from(graphemes.segment(s), g => g.segment) : Array.from(s);
+    return parts.length > max ? parts.slice(0, max).join('') + '…' : s;
+}
+
+const numFmt = typeof Intl !== 'undefined' ? new Intl.NumberFormat('zh-CN') : null;
+/** 1284 → “1,284”; anything that is not a finite number is returned as text. */
+export const fmtNum = n => (Number.isFinite(Number(n)) && String(n).trim() !== '' && numFmt ? numFmt.format(Number(n)) : String(n ?? ''));
 
 export const stem = f => String(f ?? '').replace(/\.jsonl$/i, '');
 
@@ -173,7 +186,7 @@ let phoneLoading = null;
 export const phoneModule = () => phoneMod;
 export async function loadPhone() {
     if (!phoneMod) {
-        phoneLoading ||= import('./phone.js?v=20261203TT17').then(current);
+        phoneLoading ||= import('./phone.js?v=20261203TT18').then(current);
         try { phoneMod = await phoneLoading; } finally { phoneLoading = null; }
     }
     return phoneMod;
@@ -186,7 +199,7 @@ export const settingsModule = () => setMod;
 /** Imports settings.js (once) without opening the window — the palette searches its index. */
 export async function loadSettings() {
     if (!setMod) {
-        setLoading ||= import('./settings.js?v=20261203TT17').then(current);
+        setLoading ||= import('./settings.js?v=20261203TT18').then(current);
         try { setMod = await setLoading; } finally { setLoading = null; }
     }
     return setMod;
@@ -221,7 +234,7 @@ let inspLoading = null;
 export const inspectorModule = () => inspMod;
 export async function loadInspector() {
     if (!inspMod) {
-        inspLoading ||= import('./inspector.js?v=20261203TT17').then(current);
+        inspLoading ||= import('./inspector.js?v=20261203TT18').then(current);
         try { inspMod = await inspLoading; } finally { inspLoading = null; }
     }
     if (inspMod && document.body.classList.contains('ag2')) inspMod.mount();
@@ -265,7 +278,7 @@ export const paletteModule = () => palMod;
 /** Opens the ⌘K palette; palette.js is imported on first use only (not at cold start). */
 export async function openPalette(opt = {}) {
     if (!palMod) {
-        palLoading ||= import('./palette.js?v=20261203TT17').then(current);
+        palLoading ||= import('./palette.js?v=20261203TT18').then(current);
         try { palMod = await palLoading; } finally { palLoading = null; }
     }
     if (!palMod || !document.body.classList.contains('ag2')) return false; // stale, or shell torn down meanwhile

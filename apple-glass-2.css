@@ -819,7 +819,24 @@ html body.ag2 .ag2-row-sub {
 }
 
 html body.ag2 .ag2-row-prefix {
+    /* a renamed chat (“Q3 Board Deck — FINAL (revised) v12”) keeps half the line for the preview */
+    display: inline-block;
+    max-width: 50%;
+    overflow: hidden;
     color: var(--ag2-l3);
+    text-overflow: ellipsis;
+    vertical-align: top;
+}
+
+html body.ag2 .ag2-row-dot {
+    color: var(--ag2-l3);
+    white-space: pre;
+}
+
+/* Names and previews may be right-to-left (Arabic, Hebrew): lay each out in its own
+   direction, so the ellipsis cuts the end of the name, not its start. */
+html body.ag2 :is(.ag2-row-name, .ag2-row-sub, .ag2-title-name, .ag2-title-sub, .ag2-wel-title, .ag2-wel-card-text, .ag2-pal-title, .ag2-pal-sub) {
+    unicode-bidi: plaintext;
 }
 
 html body.ag2 .ag2-empty,
@@ -1146,6 +1163,10 @@ html body.ag2 :is(#ag2-shell, #ag2-layer) .ag2-menu {
     flex-direction: column;
     min-width: 208px;
     max-width: 320px;
+    /* a landscape phone is ~390px tall: the ⋯ menu's lower rows scroll instead of leaving the screen */
+    max-height: calc(100dvh - 16px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
     padding: 5px;
     border-radius: 14px;
     background: var(--ag2-mat-menu);
@@ -1153,6 +1174,10 @@ html body.ag2 :is(#ag2-shell, #ag2-layer) .ag2-menu {
     backdrop-filter: var(--ag2-blur-menu);
     box-shadow: var(--ag2-rim), var(--ag2-sh3);
     animation: ag2-pop var(--ag2-dur) var(--ag2-ease);
+}
+
+html body.ag2 :is(#ag2-shell, #ag2-layer) .ag2-menu > * {
+    flex-shrink: 0; /* a capped menu scrolls; its rows keep their height */
 }
 
 @keyframes ag2-pop {
@@ -1287,7 +1312,8 @@ html body.ag2 #ag2-welcome {
     display: none;
     overflow-x: hidden;
     overflow-y: auto;
-    transition: left var(--ag2-dur-panel) var(--ag2-ease-sheet);
+    /* right too: ⌘. at ≥1360px moves it with #sheld and the tools capsule, not 185px at once */
+    transition: left var(--ag2-dur-panel) var(--ag2-ease-sheet), right var(--ag2-dur-panel) var(--ag2-ease-sheet);
 }
 
 html body.ag2[data-ag2-welcome] #ag2-welcome {
@@ -1329,6 +1355,7 @@ html body.ag2 .ag2-wel-title {
     font-size: 30px !important;
     font-weight: 720 !important;
     line-height: 1.2;
+    overflow-wrap: anywhere; /* a persona named like an e-mail address */
 }
 
 html body.ag2 .ag2-wel-sub {
@@ -1389,6 +1416,12 @@ html body.ag2 .ag2-wel-card-text {
     font-size: 13px;
     line-height: 19px;
     min-height: 38px;
+    overflow-wrap: anywhere; /* a pasted URL as the last message */
+}
+
+/* Last time's cards, held invisible until the list arrives (chrome.js renderWelcome) */
+html body.ag2 #ag2-shell .ag2-wel-ghost {
+    visibility: hidden;
 }
 
 html body.ag2 .ag2-wel-actions {
@@ -3312,6 +3345,18 @@ html body.ag2 #ag2-shell .ag2-menu-models {
     overflow-y: auto;
 }
 
+/* Model IDs often differ only at the end (…-thinking, …-0): wrap them, never cut them */
+html body.ag2 #ag2-shell .ag2-menu-models .ag2-menu-item {
+    height: auto;
+    min-height: 32px;
+    padding-block: 6px; /* 6 + 20 + 6: a one-line row stays 32px */
+    white-space: normal;
+}
+
+html body.ag2 #ag2-shell .ag2-menu-models .ag2-menu-label {
+    overflow-wrap: anywhere;
+}
+
 /* ST's own #extensionsMenu, shown as the submenu right of the + menu while
    body[data-ag2-wand-open]. ST positions it with Popper (inline inset / transform) and
    toggles it with fadeIn / fadeOut (inline display); these !important rules win only
@@ -3335,23 +3380,27 @@ html body.ag2[data-ag2-wand-open]:not(#_):not(#__) #extensionsMenu {
     box-shadow: var(--ag2-rim), var(--ag2-sh3) !important;
     transform: none !important;
     opacity: 1 !important;
+    overflow-x: hidden;
     overflow-y: auto;
-    animation: ag2-pop var(--ag2-dur) var(--ag2-ease);
 }
 
+/* Third-party labels are bare text nodes (no ellipsis possible): long ones wrap instead of
+   scrolling the menu sideways. Short ones keep the 32px row (6 + 20 + 6). */
 html body.ag2[data-ag2-wand-open]:not(#_):not(#__) #extensionsMenu .list-group-item {
     display: flex;
+    flex-shrink: 0;
     align-items: center;
     gap: 10px;
     min-height: 32px;
     margin: 0 !important;
-    padding: 0 10px !important;
+    padding: 6px 10px !important;
     border: 0 !important;
     border-radius: 9px !important;
     background: none !important;
     color: var(--ag2-l1) !important;
     font-size: var(--ag2-fs-sub) !important;
-    white-space: nowrap;
+    white-space: normal;
+    overflow-wrap: anywhere;
     opacity: 1 !important;
     cursor: pointer;
 }
@@ -3368,6 +3417,7 @@ html body.ag2[data-ag2-wand-open]:not(#_):not(#__) #extensionsMenu .list-group-i
 }
 
 html body.ag2[data-ag2-wand-open]:not(#_):not(#__) #extensionsMenu .list-group-item :is(.extensionsMenuExtensionButton, .fa-solid, .fa-regular) {
+    flex: none;
     width: 16px;
     color: var(--ag2-l2);
     font-size: 13px;
@@ -3855,13 +3905,18 @@ html body.ag2:not(#_):not(#__) #ag2-settings .ag2-set-lab small {
     font-size: 12px;
     font-weight: 400;
     line-height: 1.45;
+    overflow-wrap: anywhere; /* a background's file name has no spaces */
 }
 
 html body.ag2:not(#_):not(#__) #ag2-settings .ag2-set-val {
+    min-width: 0;
+    max-width: 60%;
+    overflow: hidden;
     color: var(--ag2-l2);
     font-size: var(--ag2-fs-sub);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
+    text-overflow: ellipsis;
 }
 
 html body.ag2:not(#_):not(#__) #ag2-settings .ag2-set-note {
@@ -3869,6 +3924,7 @@ html body.ag2:not(#_):not(#__) #ag2-settings .ag2-set-note {
     color: var(--ag2-l3);
     font-size: 12px;
     line-height: 1.5;
+    overflow-wrap: anywhere;
 }
 
 /* 聊天样式 thumbnails: 7 across */
@@ -4831,6 +4887,9 @@ html body.ag2:not(#_):not(#__) #ag2-settings .ag2-anchor {
     font-size: 12.5px;
     font-weight: 560;
     white-space: nowrap;
+    max-width: 14em;
+    overflow: hidden;
+    text-overflow: ellipsis;
     cursor: pointer;
     transition: background-color var(--ag2-dur) ease, color var(--ag2-dur) ease;
 }
@@ -6939,12 +6998,15 @@ html body.ag2[data-ag2-insp-open] :is(#sheld, #ag2-title, #ag2-tools, #ag2-welco
         height: var(--ag2-hero-h);
         display: flex !important;
         flex-wrap: wrap;
-        align-content: flex-end;
+        /* safe: a card with 20+ tags starts at the top (the name stays) and scrolls to “+ 标签” */
+        align-content: safe flex-end;
         align-items: center;
         gap: 6px;
         margin: 0 !important;
         padding: 0 16px 14px !important;
-        overflow: hidden;
+        overflow: hidden auto;
+        overscroll-behavior: contain;
+        scrollbar-width: none;
         pointer-events: none;
     }
 
@@ -10425,8 +10487,9 @@ html body.ag2:not(#_):not(#__) #movingDivs > .drawer-content:not(#floatingPrompt
     }
 
     /* ⋯ ⇄ × (R3a task 1): the glyph is swapped in JS; it fades + un-rotates in on every
-       change (§7: --ag2-dur; the reduced-motion catch-all zeroes the animation). */
-    html body.ag2.ag2-phone:not(#_):not(#__) #ag2-ph-more svg {
+       change (§7: --ag2-dur; the reduced-motion catch-all zeroes the animation). Only while
+       .ag2-swap is set (phone.js setMoreIcon): not when the button appears with a chat. */
+    html body.ag2.ag2-phone:not(#_):not(#__) #ag2-ph-more.ag2-swap svg {
         animation: ag2-ph-more-in var(--ag2-dur) var(--ag2-ease);
     }
 
@@ -12004,7 +12067,8 @@ html body.ag2:not(#_):not(#__) #movingDivs > .drawer-content:not(#floatingPrompt
         text-overflow: ellipsis;
     }
 
-    html body.ag2.ag2-phone #WorldInfo .ag2-wi-summary.is-off .ag2-wi-summary-title {
+    html body.ag2.ag2-phone #WorldInfo .ag2-wi-summary.is-off .ag2-wi-summary-title,
+    html body.ag2.ag2-phone #WorldInfo .ag2-wi-summary-title.is-keys {
         color: var(--ag2-l2);
     }
 
@@ -14263,8 +14327,12 @@ html body.ag2:not(#_):not(#__) .extensions_url_block {
 /* AG Dark §17a · Stable viewport: 小白X's closed quick-launcher is parked below the
    fold; <html> is the fixed containing block (translateZ), so it made the root ~230px
    scrollable and any scrollIntoView() (a click on a control) pushed the whole UI up.
-   Layout containment keeps the root exactly one viewport tall. */
+   Layout containment keeps the root exactly one viewport tall.
+   height: ST's fixViewport() sets body { position: absolute } for one frame as the splash
+   lifts; <html> then has no in-flow content, measures 0px, and every inset:0 shell layer
+   (#ag2-shell, the welcome page) collapses for that frame (the sidebar footer jumped to the top). */
 html:has(> body.ag2:not(#_):not(#__)) {
+    height: 100%;
     contain: layout;
     overscroll-behavior-y: none; /* vertical only: horizontal back/forward swipes stay */
 }
@@ -14685,11 +14753,16 @@ html body.ag2:not(#_):not(#__):not(#_tools) :is(#floatingPrompt, #cfgConfig) .in
         background: var(--ag2-grouped-surface);
     }
     html body.ag2.ag2-phone:not(#_):not(#__):not(#_tools) #ag2-message-actions .ag2-menu-item {
+        height: auto;
         min-height: 46px;
         padding: 10px 0;
         font-size: 17px;
         line-height: 22px;
         border-radius: 0;
+        white-space: normal; /* no hover on a phone: a cut-off third-party label can't be read */
+    }
+    html body.ag2.ag2-phone:not(#_):not(#__):not(#_tools) #ag2-message-actions .ag2-menu-label {
+        overflow-wrap: anywhere;
     }
     html body.ag2.ag2-phone:not(#_):not(#__):not(#_tools) #ag2-message-actions .ag2-menu-item + .ag2-menu-item {
         box-shadow: inset 0 0.5px 0 var(--ag2-sep);

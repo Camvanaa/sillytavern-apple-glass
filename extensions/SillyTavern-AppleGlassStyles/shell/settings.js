@@ -19,14 +19,14 @@
 // the sheet below the head (same CSS variables as the window). Drag the grabber / head down
 // to dismiss.
 
-import { ctx, h, guard, closeSelect2s, toggleDrawer, SET_PANELS, pageOfPanel, isPhone, thumb, personaAvatar, nativeSelectOpen, paintRanges, paintOneRange, current, flag } from './util.js?v=20261203TT17';
+import { ctx, h, guard, closeSelect2s, toggleDrawer, SET_PANELS, pageOfPanel, isPhone, thumb, personaAvatar, nativeSelectOpen, paintRanges, paintOneRange, current, flag } from './util.js?v=20261203TT18';
 // linked to the running shell? (util.current)
-export { SHELL } from './util.js?v=20261203TT17';
-import { icon } from './icons.js?v=20261203TT17';
-import { local, appearance, setAppearance, systemSolid, ACCENTS, READ_SIZE, READ_WIDTH } from './store.js?v=20261203TT17';
-import { isMenuOpen } from './menu.js?v=20261203TT17';
-import { renderUpdates } from './updates.js?v=20261203TT17';
-import { isTauri, renderTauriSettings } from './tauri-settings.js?v=20261203TT17';
+export { SHELL } from './util.js?v=20261203TT18';
+import { icon } from './icons.js?v=20261203TT18';
+import { local, appearance, setAppearance, systemSolid, ACCENTS, READ_SIZE, READ_WIDTH } from './store.js?v=20261203TT18';
+import { isMenuOpen } from './menu.js?v=20261203TT18';
+import { renderUpdates } from './updates.js?v=20261203TT18';
+import { isTauri, renderTauriSettings } from './tauri-settings.js?v=20261203TT18';
 
 const PAGES = [
     { id: 'api', name: '连接', icon: 'plug', tile: 'green', group: 0, lead: '选择 API 来源，填写地址、密钥和模型。' },
@@ -342,7 +342,7 @@ let results = [];
 
 const loadSearch = async () => {
     if (!searchMod) {
-        const mod = current(await import('./search.js?v=20261203TT17'));
+        const mod = current(await import('./search.js?v=20261203TT18'));
         if (!mod) return null;
         mod.init(PAGES.map(({ id, name, lead }) => ({ id, name, lead })));
         searchMod = mod;
@@ -353,7 +353,7 @@ const loadSearch = async () => {
 const escHtml = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 function markMatch(text, q) {
     const i = text.toLowerCase().indexOf(q.toLowerCase());
-    if (!q || i < 0) return escHtml(text);
+    if (!q || i < 0 || text.toLowerCase().length !== text.length) return escHtml(text); // offsets would not line up
     return escHtml(text.slice(0, i)) + '<mark>' + escHtml(text.slice(i, i + q.length)) + '</mark>' + escHtml(text.slice(i + q.length));
 }
 
@@ -470,7 +470,7 @@ function onPanelInput(e) {
 
 // ------------------------------------------------------------------ anchor capsules (long pages)
 const visibleEl = el => !!el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
-const shortLabel = s => String(s || '').replace(/\s*[（(][^）)]*[）)]\s*/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 12);
+const shortLabel = s => String(s || '').replace(/\s*[（(][^）)]*[）)]\s*/g, ' ').replace(/\s+/g, ' ').trim(); // long ones: CSS ellipsis + title
 const firstVisible = (root, sel) => [...root.querySelectorAll(sel)].find(visibleEl) || null;
 const ANCHORS = {
     api: {
@@ -533,7 +533,7 @@ function renderAnchors(page) {
     // buttons instead of detaching the focused node on every status refresh.
     const buttons = [...bar.querySelectorAll('.ag2-anchor')];
     if (buttons.length !== anchorList.length || buttons.some((b, i) => b.textContent !== anchorList[i].label)) {
-        bar.innerHTML = anchorList.map((a, i) => `<button type="button" class="ag2-anchor" data-i="${i}">${escHtml(a.label)}</button>`).join('');
+        bar.innerHTML = anchorList.map((a, i) => `<button type="button" class="ag2-anchor" data-i="${i}" title="${escHtml(a.label)}">${escHtml(a.label)}</button>`).join('');
         if (focusedLabel != null && !stLayerUp() && !isMenuOpen()) {
             ([...bar.children].find(b => b.textContent === focusedLabel) || bar.firstElementChild)?.focus({ preventScroll: true });
         }
@@ -546,6 +546,21 @@ function renderAnchors(page) {
     const k = keep == null ? -1 : anchorList.findIndex(a => a.label === keep);
     anchorPin = k >= 0 ? k : null;
     spy();
+}
+
+/**
+ * Before a page shows: reserve the anchor bar's height for pages that have one (or drop it),
+ * empty until renderAnchors fills it once the drawer is open. Otherwise the page's content
+ * appears first and then moves down 68px under the cursor.
+ */
+function presetAnchors(page) {
+    const bar = root.querySelector('.ag2-anchors');
+    detachSpy();
+    anchorList = [];
+    bar.hidden = true;
+    bar.replaceChildren();
+    if (!phoneMode && ANCHORS[page]) document.body.dataset.ag2Anchors = page;
+    else delete document.body.dataset.ag2Anchors;
 }
 
 function detachSpy() {
@@ -610,7 +625,7 @@ function onNavKey(e) {
 }
 
 function updateNavStatus() {
-    const set = (page, text) => { const v = root.querySelector(`[data-page="${page}"] .ag2-set-item-v`); if (v) v.textContent = text || ''; };
+    const set = (page, text) => { const v = root.querySelector(`[data-page="${page}"] .ag2-set-item-v`); if (v) { v.textContent = text || ''; v.title = text || ''; } };
     let api = '';
     try {
         const main = $('#main_api').val();
@@ -838,6 +853,7 @@ async function goNow(page, { focus = false } = {}, valid) {
         if (phoneMode && !phoneEntry && previous !== page) document.body.dataset.ag2SetMotion = 'switching';
         if (phoneMode) root.dataset.level = 'page'; // pushed over the list (§5.9)
         closeSelect2s();
+        if (document.body.dataset.ag2Anchors !== page) presetAnchors(page);
         setCurrent(page);
         searchMod?.clearHit();
         if (p.panel) {
@@ -1257,6 +1273,7 @@ function renderAbout(body = root?.querySelector('.ag2-set-body')) {
     vals[0].textContent = version || '…';
     vals[1].textContent = shellBuild;
     vals[2].textContent = theme;
+    vals[2].title = theme;
     renderUpdates(body);
     if (!version) fetchVersion();
 }
