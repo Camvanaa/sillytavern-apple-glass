@@ -19,14 +19,14 @@
 // the sheet below the head (same CSS variables as the window). Drag the grabber / head down
 // to dismiss.
 
-import { ctx, h, guard, closeSelect2s, toggleDrawer, SET_PANELS, pageOfPanel, isPhone, thumb, personaAvatar, nativeSelectOpen, paintRanges, paintOneRange, current, flag, MOTION, reducedMotion } from './util.js?v=20261203TT19';
+import { ctx, h, guard, closeSelect2s, toggleDrawer, SET_PANELS, pageOfPanel, isPhone, thumb, personaAvatar, nativeSelectOpen, paintRanges, paintOneRange, current, flag, MOTION, reducedMotion } from './util.js?v=20261203TT21';
 // linked to the running shell? (util.current)
-export { SHELL } from './util.js?v=20261203TT19';
-import { icon } from './icons.js?v=20261203TT19';
-import { local, appearance, setAppearance, systemSolid, ACCENTS, READ_SIZE, READ_WIDTH } from './store.js?v=20261203TT19';
-import { isMenuOpen } from './menu.js?v=20261203TT19';
-import { renderUpdates } from './updates.js?v=20261203TT19';
-import { isTauri, renderTauriSettings } from './tauri-settings.js?v=20261203TT19';
+export { SHELL } from './util.js?v=20261203TT21';
+import { icon } from './icons.js?v=20261203TT21';
+import { local, appearance, setAppearance, systemSolid, ACCENTS, READ_SIZE, READ_WIDTH } from './store.js?v=20261203TT21';
+import { isMenuOpen } from './menu.js?v=20261203TT21';
+import { renderUpdates } from './updates.js?v=20261203TT21';
+import { isTauri, renderTauriSettings } from './tauri-settings.js?v=20261203TT21';
 
 const PAGES = [
     { id: 'api', name: '连接', icon: 'plug', tile: 'green', group: 0, lead: '选择 API 来源，填写地址、密钥和模型。' },
@@ -387,7 +387,7 @@ let results = [];
 
 const loadSearch = async () => {
     if (!searchMod) {
-        const mod = current(await import('./search.js?v=20261203TT19'));
+        const mod = current(await import('./search.js?v=20261203TT21'));
         if (!mod) return null;
         mod.init(PAGES.map(({ id, name, lead }) => ({ id, name, lead })));
         searchMod = mod;
