@@ -1,11 +1,11 @@
 // Apple Glass 2 shell — title capsule, tool capsule, welcome page (DESIGN §5.2, §5.10).
 
-import { icon } from './icons.js?v=20261203TT18';
-import { openMenu } from './menu.js?v=20261203TT18';
-import { ctx, h, guard, thumb, fmtTime, fmtNum, clickSt, openEntry, openSettings, newAssistantChat, setInspector, modCombo, isPhone, isFloatingOpen } from './util.js?v=20261203TT18';
-import { local } from './store.js?v=20261203TT18';
+import { icon } from './icons.js?v=20261203TT19';
+import { openMenu } from './menu.js?v=20261203TT19';
+import { ctx, h, guard, thumb, fmtTime, fmtNum, clickSt, openEntry, openSettings, newAssistantChat, setInspector, modCombo, isPhone, isFloatingOpen } from './util.js?v=20261203TT19';
+import { local } from './store.js?v=20261203TT19';
 import { showBookmarksButtons } from '../../../../bookmarks.js';
-import { getRecent, isLoaded, loadError, byLastMes, openRightMenu, row, rowKeys, avatarEl } from './sidebar.js?v=20261203TT18';
+import { getRecent, isLoaded, loadError, byLastMes, openRightMenu, row, rowKeys, avatarEl } from './sidebar.js?v=20261203TT19';
 
 let title = null, tools = null, welcome = null;
 let generating = false;
@@ -149,8 +149,12 @@ export function updateTitle() {
     title.querySelector('.ag2-title-name').textContent = name;
     const world = c.chatMetadata?.world_info || charWorld(c);
     const n = Array.isArray(c.chat) ? c.chat.length : 0;
-    const sub = generating ? '正在回复…' : `${fmtNum(n)} 条消息${world ? ' · 世界书 ' + world : ''}`;
-    title.querySelector('.ag2-title-sub').textContent = sub;
+    const count = `${fmtNum(n)} 条消息${world ? ' · 世界书 ' + world : ''}`;
+    const sub = generating ? '正在回复…' : count;
+    // while generating the count stays underneath, invisible (CSS ::after): same width
+    const subEl = title.querySelector('.ag2-title-sub');
+    subEl.replaceChildren(h('span', '', sub));
+    subEl.dataset.keep = generating ? count : '';
     title.querySelector('.ag2-title-btn').title = `${name} · ${sub}`;
     if (tools) {
         tools.querySelector('[data-act="wi"]').classList.toggle('ag2-has', !!world);

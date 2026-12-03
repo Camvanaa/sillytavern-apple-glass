@@ -334,6 +334,12 @@ html body.ag2 .timestamp {
 }
 
 /* == 2 · Layout (§4) == */
+/* ⌘\ / ⌘. / Esc (keys.js → util.instantly): keyboard actions land at once, no slide or pop. */
+html body.ag2[data-ag2-instant]:not(#_):not(#__) :is(#ag2-sidebar, #ag2-title, #ag2-tools, #ag2-welcome, #right-nav-panel, #ag2-shell .ag2-insp-toggle) {
+    transition: none !important;
+    animation: none !important;
+}
+
 /* Both layouts. Phones (≤1000px, body.ag2-phone — width only, §4) re-place #sheld, the
    capsules and the composer in §5.9; the rules here are the shared base. */
 
@@ -397,7 +403,9 @@ html body.ag2[data-ag2-side-collapsed] :is(#sheld, #ag2-title, #ag2-tools, #ag2-
         height: 100dvh !important;
         max-height: 100dvh !important;
         margin: 0 !important;
-        transition: left var(--ag2-dur-panel) var(--ag2-ease-sheet), width var(--ag2-dur-panel) var(--ag2-ease-sheet);
+        /* No left/width transition: every frame of it laid out (and re-wrapped) every message.
+           The new box applies at once and util.slideSheld() carries it with `translate`. */
+        transition: none;
     }
 
     /* Reading column width is a shell variable (appearance page, P2a). The scroll
@@ -525,6 +533,7 @@ html body.ag2 #ag2-shell .ag2-ib {
 html body.ag2 #ag2-shell .ag2-ib:active {
     background: var(--ag2-f4);
     color: var(--ag2-l1);
+    transition-duration: var(--ag2-dur-press);
 }
 
 html body.ag2 #ag2-shell .ag2-ib:active {
@@ -555,6 +564,7 @@ html body.ag2 #ag2-shell .ag2-btn {
 }
 html body.ag2 #ag2-shell .ag2-btn:active {
     background: var(--ag2-f1);
+    transition-duration: var(--ag2-dur-press);
 }
 
 html body.ag2 .ag2-av {
@@ -614,6 +624,11 @@ html body.ag2 #ag2-sidebar {
 }
 
 /* Collapsed: slide out, then drop from the a11y tree / tab order */
+html body.ag2[data-ag2-side-sliding] #ag2-sidebar {
+    /* 50px of blur re-sampled every frame of the slide: 16px while it moves (§7, Emil < 20px) */
+    --ag2-blur-side: saturate(200%) blur(16px);
+}
+
 html body.ag2[data-ag2-side-collapsed] #ag2-sidebar {
     transform: translateX(calc(-100% - var(--ag2-inset) * 2));
     visibility: hidden;
@@ -664,6 +679,7 @@ html body.ag2 #ag2-shell .ag2-search {
 }
 html body.ag2 #ag2-shell .ag2-search:active {
     background: var(--ag2-f2);
+    transition-duration: var(--ag2-dur-press);
 }
 
 html body.ag2 .ag2-search-ph {
@@ -755,6 +771,7 @@ html body.ag2 #ag2-shell .ag2-row {
 }
 html body.ag2 #ag2-shell .ag2-row:active {
     background: rgba(255, 255, 255, 0.06);
+    transition-duration: var(--ag2-dur-press);
 }
 /*ag2-light*/ html body.ag2:where([data-ag2-scheme="light"]) #ag2-shell .ag2-row:active { background: rgba(0, 0, 0, 0.03); }
 
@@ -909,6 +926,7 @@ html body.ag2 #ag2-shell .ag2-conn {
 html body.ag2 #ag2-shell .ag2-conn:active,
 html body.ag2 #ag2-shell .ag2-persona:active {
     background: var(--ag2-f4);
+    transition-duration: var(--ag2-dur-press);
 }
 
 html body.ag2 .ag2-dot {
@@ -977,7 +995,7 @@ html body.ag2 #ag2-shell .ag2-cap {
     -webkit-backdrop-filter: var(--ag2-blur-float);
     backdrop-filter: var(--ag2-blur-float);
     box-shadow: var(--ag2-rim), var(--ag2-sh2);
-    transition: left var(--ag2-dur-panel) var(--ag2-ease-sheet), right var(--ag2-dur-panel) var(--ag2-ease-sheet);
+    /* no left/right transition: util.slideSheld carries the capsules with the chat (FLIP) */
 }
 
 html body.ag2 #ag2-title {
@@ -1050,13 +1068,29 @@ html body.ag2 .ag2-title-name {
 }
 
 html body.ag2 .ag2-title-sub {
+    display: grid;
+    min-width: 0;
     color: var(--ag2-l2);
     font-size: 11.5px;
     line-height: 15px;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
+}
+
+/* chrome.updateTitle: while generating, 正在回复… sits over the count it replaced, which
+   stays (invisible, data-keep) to keep the capsule's width */
+html body.ag2 .ag2-title-sub > span,
+html body.ag2 .ag2-title-sub::after {
+    grid-area: 1 / 1;
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
+    unicode-bidi: plaintext;
+}
+
+html body.ag2 .ag2-title-sub::after {
+    content: attr(data-keep);
+    visibility: hidden;
 }
 
 html body.ag2 .ag2-chev {
@@ -1098,6 +1132,7 @@ html body.ag2 #ag2-shell .ag2-tool {
 }
 html body.ag2 #ag2-shell .ag2-tool:active {
     background: var(--ag2-f4);
+    transition-duration: var(--ag2-dur-press);
 }
 
 html body.ag2 #ag2-shell .ag2-tool.ag2-on {
@@ -1219,6 +1254,7 @@ html body.ag2 :is(#ag2-shell, #ag2-layer) .ag2-menu-item:active:not(:disabled) {
     background: var(--ag2-accent);
     color: #fff;
     outline: none !important;
+    transition-duration: var(--ag2-dur-press);
 }
 
 html body.ag2 :is(#ag2-shell, #ag2-layer) .ag2-menu-item:focus-visible .ag2-i {
@@ -1248,6 +1284,7 @@ html body.ag2 :is(#ag2-shell, #ag2-layer) .ag2-menu-item.ag2-danger:focus-visibl
 }
 html body.ag2 :is(#ag2-shell, #ag2-layer) .ag2-menu-item.ag2-danger:active {
     background: var(--ag2-red);
+    transition-duration: var(--ag2-dur-press);
 }
 
 html body.ag2 :is(#ag2-shell, #ag2-layer) .ag2-menu-item.ag2-danger:focus-visible .ag2-i {
@@ -1312,8 +1349,8 @@ html body.ag2 #ag2-welcome {
     display: none;
     overflow-x: hidden;
     overflow-y: auto;
-    /* right too: ⌘. at ≥1360px moves it with #sheld and the tools capsule, not 185px at once */
-    transition: left var(--ag2-dur-panel) var(--ag2-ease-sheet), right var(--ag2-dur-panel) var(--ag2-ease-sheet);
+    /* follows the sidebar / inspector with #sheld by FLIP (util.slideSheld): the cards
+       re-wrap once, not on every frame of a left/right transition */
 }
 
 html body.ag2[data-ag2-welcome] #ag2-welcome {
@@ -1340,6 +1377,7 @@ html body.ag2 #ag2-shell .ag2-wel-actions .ag2-btn {
 }
 html body.ag2 #ag2-shell .ag2-wel-actions .ag2-btn:active {
     background: rgba(44, 44, 51, 0.86);
+    transition-duration: var(--ag2-dur-press);
 }
 /*ag2-light*/ html body.ag2:where([data-ag2-scheme="light"]) #ag2-shell .ag2-wel-actions .ag2-btn:active { background: rgba(250, 250, 252, 0.86); }
 
@@ -1396,6 +1434,7 @@ html body.ag2 #ag2-shell .ag2-wel-card {
 }
 html body.ag2 #ag2-shell .ag2-wel-card:active {
     background: rgba(44, 44, 51, 0.82);
+    transition-duration: var(--ag2-dur-press);
 }
 /*ag2-light*/ html body.ag2:where([data-ag2-scheme="light"]) #ag2-shell .ag2-wel-card:active { background: rgba(250, 250, 252, 0.82); }
 
@@ -1472,6 +1511,7 @@ html body.ag2:not(#_):not(#__) #ap-jump-latest.is-visible {
 
 html body.ag2:not(#_):not(#__) #ap-jump-latest:active {
     transform: translateX(-50%) scale(0.96);
+    transition-duration: var(--ag2-dur-press);
 }
 
 html body.ag2:not(#_):not(#__) #ap-jump-latest i {
@@ -2054,6 +2094,7 @@ html body.ag2.immersive-mode:not(#_):not(#__) #ap-jump-latest {
     html body.ag2:not(#_):not(#__) #chat .mes .mes_buttons > .mes_btn:active {
         background: var(--ag2-f4) !important;
         color: var(--ag2-l1) !important;
+        transition-duration: var(--ag2-dur-press);
     }
 
     /* ST owns display/visible/opacity and its two-stage fade. Expansion takes a
@@ -2130,12 +2171,15 @@ html body.ag2.immersive-mode:not(#_):not(#__) #ap-jump-latest {
     html body.ag2:not(#_):not(#__) #chat .mes .swipe_right:active {
         background: var(--ag2-f3);
         color: var(--ag2-l1) !important;
+        transition-duration: var(--ag2-dur-press);
     }
 
     html body.ag2:not(#_):not(#__) #chat .mes .swipes-counter {
         display: flex;
         align-items: center;
-        min-width: 0 !important;
+        justify-content: center;
+        /* room for “10/10” (tabular figures): ›  does not step right at 9/9 → 10/10 */
+        min-width: calc(5ch + 6px) !important;
         height: 26px !important;
         padding: 0 3px !important;
         font: 560 12px/1 var(--ag2-font) !important;
@@ -2276,6 +2320,7 @@ html body.ag2.immersive-mode:not(#_):not(#__) #ap-jump-latest {
     html body.ag2:not(#_):not(#__) #chat .mes .mes_edit_buttons > .menu_button:active {
         background: var(--ag2-f2) !important;
         color: var(--ag2-l1) !important;
+        transition-duration: var(--ag2-dur-press);
     }
 
     html body.ag2:not(#_):not(#__) #chat .mes[is_system="true"] .mes_text {
@@ -2981,6 +3026,7 @@ html body.ag2.immersive-mode:not(#_):not(#__) #ap-jump-latest {
     }
     html body.ag2:not(#_):not(#__) :is(#qr--bar, #qr-bar) :is(.qr--button, .menu_button):active {
         background: rgba(62, 62, 72, 0.86) !important;
+        transition-duration: var(--ag2-dur-press);
     }
     /*ag2-light*/ html body.ag2:where([data-ag2-scheme="light"]):not(#_):not(#__) :is(#qr--bar, #qr-bar) :is(.qr--button, .menu_button):active { background: rgba(250, 250, 252, 0.86) !important; }
 
@@ -3023,6 +3069,7 @@ html body.ag2.immersive-mode:not(#_):not(#__) #ap-jump-latest {
     html body.ag2:not(#_):not(#__) #ag2-qr-add:active {
         background: var(--ag2-f4);
         color: var(--ag2-l1);
+        transition-duration: var(--ag2-dur-press);
     }
 
     html body.ag2:not(#_):not(#__) #send_form #file_form {
@@ -3143,6 +3190,7 @@ html body.ag2.immersive-mode:not(#_):not(#__) #ap-jump-latest {
     html body.ag2:not(#_):not(#__) #rightSendForm > :not(#ag2-model):not(#send_but):not(#mes_stop):active {
         background: var(--ag2-f4) !important;
         color: var(--ag2-l1) !important;
+        transition-duration: var(--ag2-dur-press);
     }
 
     /* keyboard focus ring (§8): 3px accent, only for :focus-visible */
@@ -3176,7 +3224,7 @@ html body.ag2.immersive-mode:not(#_):not(#__) #ap-jump-latest {
     @media (hover: hover) and (pointer: fine) {
         html body.ag2:not(#_):not(#__) #ag2-plus:hover { background: var(--ag2-f3); }
     }
-    html body.ag2:not(#_):not(#__) #ag2-plus:active { background: var(--ag2-f3); }
+    html body.ag2:not(#_):not(#__) #ag2-plus:active { background: var(--ag2-f3); transition-duration: var(--ag2-dur-press); }
     html body.ag2:not(#_):not(#__) #ag2-plus.ag2-open { background: rgba(255, 255, 255, 0.16); }
 /*ag2-light*/ html body.ag2:where([data-ag2-scheme="light"]):not(#_):not(#__) #ag2-plus.ag2-open { background: rgba(0, 0, 0, 0.08); }
     html body.ag2:not(#_):not(#__) #ag2-plus .ag2-x-i,
@@ -3184,14 +3232,19 @@ html body.ag2.immersive-mode:not(#_):not(#__) #ap-jump-latest {
     html body.ag2:not(#_):not(#__) #ag2-plus.ag2-open .ag2-x-i { display: block; }
 
     /* model capsule: ghost pill, model name (ellipsis), red dot when not connected */
+    /* One width (180px), whatever it says: 未连接 ⇄ a model id ⇄ a profile name no longer
+       resizes the text field. Ghost pill, content at the send side: the spare room left of
+       a short name shows only on hover. Shrinks on a narrow island. */
     html body.ag2:not(#_):not(#__) #ag2-model {
         display: inline-flex;
-        flex: 0 1 auto;
+        flex: 0 1 180px;
         order: 1;
         align-items: center;
+        justify-content: flex-end;
         gap: 5px;
+        width: 180px;
         min-width: 0;
-        max-width: 240px;
+        max-width: 180px;
         height: 32px;
         margin: 0 2px 0 0;
         padding: 0 9px 0 11px;
@@ -3218,6 +3271,7 @@ html body.ag2.immersive-mode:not(#_):not(#__) #ap-jump-latest {
     html body.ag2:not(#_):not(#__) #ag2-model:active {
         background: var(--ag2-f4);
         color: var(--ag2-l1);
+        transition-duration: var(--ag2-dur-press);
     }
 
     html body.ag2:not(#_):not(#__) #ag2-model .ag2-model-name {
@@ -3264,6 +3318,24 @@ html body.ag2.immersive-mode:not(#_):not(#__) #ap-jump-latest {
         transition: background-color var(--ag2-dur) ease, color var(--ag2-dur) ease, box-shadow var(--ag2-dur) ease;
     }
 
+    /* Slots that stay (no 42–68px jump of the model capsule): ST hides 发送 · 继续 · 代写 while
+       not connected, and 继续 · 代写 while generating (发送 is replaced by 停止 then). Send
+       shows disabled; the quick buttons keep their room invisibly. Turned off in ST's
+       settings (inline display:none) they take none. */
+    html body.ag2:not(#_):not(#__) #send_form.no-connection #send_but.displayNone {
+        display: flex !important;
+        opacity: 0.45 !important;
+        cursor: default;
+        pointer-events: none;
+    }
+
+    html body.ag2:is([data-generating="true"], [data-swiping="true"]):not(#_):not(#__) #send_form :is(#mes_continue, #mes_impersonate):not([style*="display: none"]),
+    html body.ag2:not(#_):not(#__) #send_form.no-connection :is(#mes_continue, #mes_impersonate).displayNone:not([style*="display: none"]) {
+        display: flex !important;
+        visibility: hidden;
+        pointer-events: none;
+    }
+
     /* paper plane → arrow-up (Font Awesome glyph) */
     html body.ag2:not(#_):not(#__) #send_form #send_but::before {
         content: "\f062";
@@ -3282,6 +3354,7 @@ html body.ag2.immersive-mode:not(#_):not(#__) #ap-jump-latest {
     }
     html body.ag2:not(#_):not(#__) #send_form.ag2-has-text #send_but:active {
         background: var(--ag2-accent-hover) !important;
+        transition-duration: var(--ag2-dur-press);
     }
 
     /* stop (ST shows it while generating): the same circle, light, square glyph */
@@ -3382,6 +3455,14 @@ html body.ag2[data-ag2-wand-open]:not(#_):not(#__) #extensionsMenu {
     opacity: 1 !important;
     overflow-x: hidden;
     overflow-y: auto;
+    transform-origin: 0 0;
+    animation: ag2-wand-pop var(--ag2-dur) var(--ag2-ease);
+}
+
+/* ST pins transform / opacity (Popper, fadeIn) with inline styles, beaten above by
+   !important — which also beats any animation of them. The independent `scale` is free. */
+@keyframes ag2-wand-pop {
+    from { scale: 0.97; }
 }
 
 /* Third-party labels are bare text nodes (no ellipsis possible): long ones wrap instead of
@@ -3414,6 +3495,7 @@ html body.ag2[data-ag2-wand-open]:not(#_):not(#__) #extensionsMenu .list-group-i
 html body.ag2[data-ag2-wand-open]:not(#_):not(#__) #extensionsMenu .list-group-item:active {
     background: var(--ag2-accent) !important;
     color: #fff !important;
+    transition-duration: var(--ag2-dur-press);
 }
 
 html body.ag2[data-ag2-wand-open]:not(#_):not(#__) #extensionsMenu .list-group-item :is(.extensionsMenuExtensionButton, .fa-solid, .fa-regular) {
@@ -3603,6 +3685,7 @@ html body.ag2:not(#_):not(#__) #ag2-settings .ag2-set-item {
 }
 html body.ag2:not(#_):not(#__) #ag2-settings .ag2-set-item:active {
     background: var(--ag2-f4);
+    transition-duration: var(--ag2-dur-press);
 }
 
 html body.ag2:not(#_):not(#__) #ag2-settings .ag2-set-item.ag2-on {
@@ -3742,6 +3825,7 @@ html body.ag2:not(#_):not(#__) #ag2-settings .ag2-set-close {
 html body.ag2:not(#_):not(#__) #ag2-settings .ag2-set-close:active {
     background: var(--ag2-f4);
     color: var(--ag2-l1);
+    transition-duration: var(--ag2-dur-press);
 }
 
 html body.ag2:not(#_):not(#__) #ag2-settings .ag2-set-body {
@@ -4160,6 +4244,7 @@ html body.ag2:not(#_):not(#__) #ag2-settings .ag2-set-btn {
 }
 html body.ag2:not(#_):not(#__) #ag2-settings .ag2-set-btn:active {
     background: var(--ag2-f2);
+    transition-duration: var(--ag2-dur-press);
 }
 
 /* slider: 230px track, accent fill up to --ag2-pct, white 20px knob */
@@ -4737,6 +4822,7 @@ html body.ag2:not(#_):not(#__) #ag2-settings .ag2-set-close:focus-visible {
     }
     html body.ag2.ag2:not(#_):not(#__) :is(#rm_api_block, #left-nav-panel, #AdvancedFormatting, #WorldInfo, #PersonaManagement, #Backgrounds, #user-settings-block, #rm_extensions_block) .inline-drawer-header:active {
         background: var(--ag2-f5) !important;
+        transition-duration: var(--ag2-dur-press);
     }
 
     html body.ag2.ag2:not(#_):not(#__) :is(#rm_api_block, #left-nav-panel, #AdvancedFormatting, #WorldInfo, #PersonaManagement, #Backgrounds, #user-settings-block, #rm_extensions_block) .inline-drawer-header :is(b, strong) {
@@ -4802,6 +4888,7 @@ html body.ag2:not(#_):not(#__) #ag2-settings .ag2-set-close:focus-visible {
     html body.ag2.ag2:not(#_):not(#__) :is(#rm_api_block, #left-nav-panel, #AdvancedFormatting, #WorldInfo, #PersonaManagement, #Backgrounds, #user-settings-block, #rm_extensions_block) :is(.menu_button, .menu_button_icon):not(.disabled):not([disabled]):active {
         background-color: var(--ag2-f2) !important;
         color: var(--ag2-l1) !important;
+        transition-duration: var(--ag2-dur-press);
     }
 
     html body.ag2.ag2:not(#_):not(#__) :is(#rm_api_block, #left-nav-panel, #AdvancedFormatting, #WorldInfo, #PersonaManagement, #Backgrounds, #user-settings-block, #rm_extensions_block) :is(.menu_button, .menu_button_icon):is(.toggled, .active, .toggleEnabled) {
@@ -4903,6 +4990,7 @@ html body.ag2:not(#_):not(#__) #ag2-settings .ag2-anchor {
 html body.ag2:not(#_):not(#__) #ag2-settings .ag2-anchor:active {
     background: var(--ag2-f3);
     color: var(--ag2-l1);
+    transition-duration: var(--ag2-dur-press);
 }
 
 html body.ag2:not(#_):not(#__) #ag2-settings .ag2-anchor[aria-current="true"] {
@@ -4958,6 +5046,7 @@ html body.ag2:not(#_):not(#__) #ag2-settings .ag2-res.ag2-sel {
 }
 html body.ag2:not(#_):not(#__) #ag2-settings .ag2-res:active {
     background: var(--ag2-f4);
+    transition-duration: var(--ag2-dur-press);
 }
 
 html body.ag2:not(#_):not(#__) #ag2-settings .ag2-res:focus-visible {
@@ -5634,6 +5723,7 @@ html body.ag2.reduced-motion:not(#_):not(#__):not(#___) .ag2-hit {
     }
     html body.ag2.ag2:not(#_):not(#__) #PersonaManagement #user_avatar_block .avatar-container:active {
         background: var(--ag2-f5);
+        transition-duration: var(--ag2-dur-press);
     }
 
     html body.ag2.ag2:not(#_):not(#__) #PersonaManagement #user_avatar_block .avatar-container.selected {
@@ -5768,6 +5858,7 @@ html body.ag2.reduced-motion:not(#_):not(#__):not(#___) .ag2-hit {
     html body.ag2.ag2:not(#_):not(#__) :is(#rm_api_block, #left-nav-panel, #AdvancedFormatting, #WorldInfo, #PersonaManagement, #Backgrounds, #user-settings-block, #rm_extensions_block) .paginationjs-pages ul li:not(.disabled) a:active {
         background: var(--ag2-f3);
         color: var(--ag2-l1) !important;
+        transition-duration: var(--ag2-dur-press);
     }
 
     html body.ag2.ag2:not(#_):not(#__) #left-nav-panel #completion_prompt_manager .completion_prompt_manager_footer > select {
@@ -5793,6 +5884,7 @@ html body.ag2.reduced-motion:not(#_):not(#__):not(#___) .ag2-hit {
     }
     html body.ag2.ag2:not(#_):not(#__) #left-nav-panel #completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt:active {
         background: var(--ag2-f5);
+        transition-duration: var(--ag2-dur-press);
     }
 
     html body.ag2.ag2:not(#_):not(#__) #left-nav-panel #completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt span span span {
@@ -6669,7 +6761,9 @@ html body.ag2.reduced-motion:not(#_):not(#__):not(#___) .ag2-hit {
    panel as a full-screen sheet. */
 
 
-html body.ag2[data-ag2-insp-open] :is(#sheld, #ag2-title, #ag2-tools, #ag2-welcome, #floatingPrompt, #cfgConfig, #logprobsViewer) {
+/* data-ag2-insp-boot (index.js): the inspector was left open and opens ~1s after start;
+   its room is taken from the first frame so the chat is laid out once, not twice. */
+html body.ag2:is([data-ag2-insp-open], [data-ag2-insp-boot]):not([data-ag2-insp-closing]) :is(#sheld, #ag2-title, #ag2-tools, #ag2-welcome, #floatingPrompt, #cfgConfig, #logprobsViewer) {
     /* what the floating inspector covers at medium widths (title capsule room) */
     --ag2-insp-cover: calc(var(--ag2-insp-w) + var(--ag2-inset));
 }
@@ -6677,7 +6771,7 @@ html body.ag2[data-ag2-insp-open] :is(#sheld, #ag2-title, #ag2-tools, #ag2-welco
 @media (min-width: 1360px) {
     /* wide: the inspector takes its own column; the chat narrows (§4) */
 
-    html body.ag2[data-ag2-insp-open] :is(#sheld, #ag2-title, #ag2-tools, #ag2-welcome, #floatingPrompt, #cfgConfig, #logprobsViewer) {
+    html body.ag2:is([data-ag2-insp-open], [data-ag2-insp-boot]):not([data-ag2-insp-closing]) :is(#sheld, #ag2-title, #ag2-tools, #ag2-welcome, #floatingPrompt, #cfgConfig, #logprobsViewer) {
         --ag2-sheld-right: calc(var(--ag2-inset) * 2 + var(--ag2-insp-w));
         --ag2-insp-cover: 0px;
     }
@@ -6685,20 +6779,20 @@ html body.ag2[data-ag2-insp-open] :is(#sheld, #ag2-title, #ag2-tools, #ag2-welco
 
 @media screen { /* desktop + phone since P5 (§5.9 overrides the geometry) */
     html body.ag2:not(#_):not(#__) #sheld {
-        transition: left var(--ag2-dur-panel) var(--ag2-ease-sheet), width var(--ag2-dur-panel) var(--ag2-ease-sheet);
+        transition: none; /* util.slideSheld (FLIP), see §2 */
     }
 
     /* the tool capsule sits left of the inspector in both forms; the title capsule
        leaves room for it */
-    html body.ag2[data-ag2-insp-open] #ag2-tools {
+    html body.ag2:is([data-ag2-insp-open], [data-ag2-insp-boot]):not([data-ag2-insp-closing]) #ag2-tools {
         right: calc(var(--ag2-inset) * 3 + var(--ag2-insp-w));
     }
 
-    html body.ag2[data-ag2-insp-open] #ag2-title {
+    html body.ag2:is([data-ag2-insp-open], [data-ag2-insp-boot]):not([data-ag2-insp-closing]) #ag2-title {
         max-width: calc(100vw - var(--ag2-sheld-left) - var(--ag2-sheld-right) - var(--ag2-insp-cover) - var(--ag2-tools-w, 232px) - 30px);
     }
 
-    html body.ag2[data-ag2-insp-open] #ag2-shell .ag2-insp-toggle {
+    html body.ag2[data-ag2-insp-open]:not([data-ag2-insp-closing]) #ag2-shell .ag2-insp-toggle {
         background: var(--ag2-f3);
         color: var(--ag2-l1);
     }
@@ -6745,6 +6839,14 @@ html body.ag2[data-ag2-insp-open] :is(#sheld, #ag2-title, #ag2-tools, #ag2-welco
         /* Opaque throughout to mask ST's editor; preserve the verified 16px entry. */
         from { transform: translateX(16px); }
         to { transform: none; }
+    }
+
+    /* Closing (util.setInspector): the panel slides out (WAAPI translate, 200ms) while the
+       chat already takes its room; a lighter blur while it moves (§7 budget, Emil < 20px). */
+    html body.ag2[data-ag2-insp-closing]:not(#_):not(#__) #right-nav-panel {
+        --ag2-blur-side: saturate(200%) blur(16px);
+        --ag2-blur-window: saturate(190%) blur(16px);
+        pointer-events: none;
     }
 
     /* medium: floats over the chat, so a deeper shadow separates it (§4) */
@@ -6888,6 +6990,7 @@ html body.ag2[data-ag2-insp-open] :is(#sheld, #ag2-title, #ag2-tools, #ag2-welco
     html body.ag2 #right-nav-panel .ag2-insp-ib:active {
         background: var(--ag2-f4);
         color: var(--ag2-l1);
+        transition-duration: var(--ag2-dur-press);
     }
 
     /* --- empty / pending --- */
@@ -7075,6 +7178,7 @@ html body.ag2[data-ag2-insp-open] :is(#sheld, #ag2-title, #ag2-tools, #ag2-welco
     html body.ag2 #right-nav-panel .ag2-insp-x.ag2-insp-addtag:active {
         background: rgba(255, 255, 255, 0.2);
         color: #fff;
+        transition-duration: var(--ag2-dur-press);
     }
 
     /* ST's tag input appears only after “+ 标签” */
@@ -7134,6 +7238,7 @@ html body.ag2[data-ag2-insp-open] :is(#sheld, #ag2-title, #ag2-tools, #ag2-welco
     }
     html body.ag2 #right-nav-panel .ag2-insp-actions > button:active {
         background: var(--ag2-f2);
+        transition-duration: var(--ag2-dur-press);
     }
 
     html body.ag2 #right-nav-panel .ag2-insp-actions > button:active {
@@ -7195,6 +7300,7 @@ html body.ag2[data-ag2-insp-open] :is(#sheld, #ag2-title, #ag2-tools, #ag2-welco
     }
     html body.ag2 #right-nav-panel .ag2-insp-link:active {
         color: var(--ag2-accent-hover);
+        transition-duration: var(--ag2-dur-press);
     }
 
     /* 3-line summary (description), 2 lines (first message) */
@@ -7392,6 +7498,7 @@ html body.ag2[data-ag2-insp-open] :is(#sheld, #ag2-title, #ag2-tools, #ag2-welco
     html body.ag2[data-ag2-insp-open]:not(#_):not(#__) #right-nav-panel #spoiler_free_desc > .inline-drawer-header .menu_button:active {
         background: var(--ag2-f2) !important;
         color: var(--ag2-l1) !important;
+        transition-duration: var(--ag2-dur-press);
     }
 
     /* the drawer chevron: ST's circled icon at 22.5px → a plain 12px l3 chevron */
@@ -7467,6 +7574,7 @@ html body.ag2[data-ag2-insp-open] :is(#sheld, #ag2-title, #ag2-tools, #ag2-welco
     }
     html body.ag2 #right-nav-panel button:is(.ag2-insp-row, .ag2-insp-kv):active {
         background: var(--ag2-f4);
+        transition-duration: var(--ag2-dur-press);
     }
 
     html body.ag2 #right-nav-panel button.ag2-insp-row.ag2-on {
@@ -7580,7 +7688,7 @@ html body.ag2[data-ag2-insp-open] :is(#sheld, #ag2-title, #ag2-tools, #ag2-welco
         font-size: var(--ag2-fs-sub) !important;
         line-height: 1.45;
         --mainFontSize: 13.5px;
-        animation: ag2-float-in 180ms var(--ag2-ease-sheet);
+        animation: ag2-float-in var(--ag2-dur) var(--ag2-ease-sheet);
     }
 
     html body.ag2:is(.no-blur, [data-ag2-solid]):not(#_):not(#__) :is(#floatingPrompt, #cfgConfig, #logprobsViewer) {
@@ -7698,6 +7806,7 @@ html body.ag2[data-ag2-insp-open] :is(#sheld, #ag2-title, #ag2-tools, #ag2-welco
     html body.ag2:not(#_):not(#__) #movingDivs > .drawer-content .floating_panel_close:active {
         background: var(--ag2-f2) !important;
         color: var(--ag2-l1) !important;
+        transition-duration: var(--ag2-dur-press);
     }
 
     html body.ag2:not(#_):not(#__) :is(#ANClose, #CFGClose, #logprobsViewerClose).fa-circle-xmark::before,
@@ -7768,6 +7877,7 @@ html body.ag2[data-ag2-insp-open] :is(#sheld, #ag2-title, #ag2-tools, #ag2-welco
     }
     html body.ag2:not(#_):not(#__) :is(#movingDivs > .drawer-content, #character_popup, #completion_prompt_manager_popup) .inline-drawer-header:active {
         background: var(--ag2-f5) !important;
+        transition-duration: var(--ag2-dur-press);
     }
 
     html body.ag2:not(#_):not(#__) :is(#movingDivs > .drawer-content, #character_popup, #completion_prompt_manager_popup) .inline-drawer-header :is(b, strong) {
@@ -8053,6 +8163,7 @@ html body.ag2[data-ag2-insp-open] :is(#sheld, #ag2-title, #ag2-tools, #ag2-welco
     html body.ag2:not(#_):not(#__) :is(#movingDivs > .drawer-content, #character_popup, #completion_prompt_manager_popup) :is(.menu_button, .menu_button_icon):active {
         background-color: var(--ag2-f2) !important;
         color: var(--ag2-l1) !important;
+        transition-duration: var(--ag2-dur-press);
     }
 
     /* --- #floatingPrompt (作者注释) internal layout --- */
@@ -8359,6 +8470,7 @@ html body.ag2[data-ag2-insp-open] :is(#sheld, #ag2-title, #ag2-tools, #ag2-welco
     html body.ag2:not(#_):not(#__) #logprobsViewer :is(.logprobs_top_candidate, .logprobs_output_token):active {
         background: var(--ag2-accent-soft);
         color: var(--ag2-accent-hover);
+        transition-duration: var(--ag2-dur-press);
     }
 
     html body.ag2:not(#_):not(#__) #logprobsViewer .logprobs_empty_state:has(.ag2-logprobs-settings) {
@@ -8534,6 +8646,7 @@ html body.ag2[data-ag2-insp-open] :is(#sheld, #ag2-title, #ag2-tools, #ag2-welco
     html body.ag2[data-ag2-insp-open]:not(#_):not(#__) #right-nav-panel #GroupFavDelOkBack > .menu_button:active {
         background: var(--ag2-f1) !important;
         color: var(--ag2-l1) !important;
+        transition-duration: var(--ag2-dur-press);
     }
 
     html body.ag2[data-ag2-insp-open]:not(#_):not(#__) #right-nav-panel #group_favorite_button.fav_on {
@@ -8657,6 +8770,7 @@ html body.ag2[data-ag2-insp-open] :is(#sheld, #ag2-title, #ag2-tools, #ag2-welco
     }
     html body.ag2[data-ag2-insp-open]:not(#_):not(#__) #right-nav-panel :is(#rm_group_members, #rm_group_add_members) .group_member:active {
         background: var(--ag2-f4) !important;
+        transition-duration: var(--ag2-dur-press);
     }
 
     html body.ag2[data-ag2-insp-open]:not(#_):not(#__) #right-nav-panel :is(#rm_group_members, #rm_group_add_members) .group_member .avatar {
@@ -8715,6 +8829,7 @@ html body.ag2[data-ag2-insp-open] :is(#sheld, #ag2-title, #ag2-tools, #ag2-welco
     }
     html body.ag2[data-ag2-insp-open]:not(#_):not(#__) #right-nav-panel :is(#rm_group_members, #rm_group_add_members) .group_member_icon .right_menu_button:active {
         color: var(--ag2-l1);
+        transition-duration: var(--ag2-dur-press);
     }
 
     html body.ag2.ag2:not(#_):not(#__) #right-nav-panel :is(#rm_group_members, #rm_group_add_members) .group_member_icon [data-action="remove"] {
@@ -8764,7 +8879,7 @@ html body.ag2:not(#_):not(#__) #ag2-palette {
     box-shadow: var(--ag2-rim), var(--ag2-sh3);
     color: var(--ag2-l1);
     font: var(--ag2-fs-body) / 1.4 var(--ag2-font);
-    animation: ag2-pop var(--ag2-dur) var(--ag2-ease);
+    /* no entrance: ⌘K is a keyboard action used many times a day; it appears at once */
 }
 
 html body.ag2:not(#_):not(#__) #ag2-palette[open] {
@@ -8777,20 +8892,23 @@ html body.ag2 #ag2-palette::backdrop {
 }
 /*ag2-light*/ html body.ag2:where([data-ag2-scheme="light"]) #ag2-palette::backdrop { background: rgba(0, 0, 0, 0.16); }
 
-/* Toasts stay in ST's chosen topmost dialog, but participate in layout. Only a
-   non-empty container takes space; long/multiple notices scroll in a bounded slot. */
+/* Toasts stay in ST's chosen topmost dialog and float over it (iOS banner): a notice
+   arriving or leaving no longer pushes the dialog's content and buttons. Top of a popup;
+   bottom of the palette, clear of its search field. Long / multiple notices scroll in a
+   bounded slot; a click on one dismisses it (toastr). */
 html body.ag2:not(#_):not(#__) :is(dialog.popup, dialog#ag2-palette) > #toast-container {
-    position: static !important;
-    inset: auto !important;
-    order: -1;
-    flex: 0 1 auto;
-    min-height: 0;
+    position: absolute !important;
+    inset: 8px 8px auto 8px !important;
+    z-index: 10 !important;
     max-height: min(160px, 25dvh);
     width: auto !important;
-    margin: 8px !important;
+    margin: 0 !important;
     overflow: auto;
     pointer-events: auto;
     text-align: left;
+}
+html body.ag2:not(#_):not(#__) dialog#ag2-palette > #toast-container {
+    inset: auto 8px 8px 8px !important;
 }
 html body.ag2:not(#_):not(#__) :is(dialog.popup, dialog#ag2-palette) > #toast-container:empty {
     display: none !important;
@@ -8803,13 +8921,6 @@ html body.ag2:not(#_):not(#__) :is(dialog.popup, dialog#ag2-palette) > #toast-co
 }
 html body.ag2:not(#_):not(#__) :is(dialog.popup, dialog#ag2-palette) > #toast-container > div:last-child {
     margin-bottom: 0 !important;
-}
-html body.ag2:not(#_):not(#__) dialog.popup:has(> #toast-container:not(:empty)) {
-    min-height: 0;
-}
-html body.ag2:not(#_):not(#__) dialog.popup:has(> #toast-container:not(:empty)) > .popup-body {
-    min-height: 0;
-    flex: 1 1 auto;
 }
 
 /* --- field row: icon · input · esc --- */
@@ -9013,8 +9124,9 @@ html body.ag2:not(#_):not(#__) #ag2-palette .ag2-pal-scope {
 /* narrow screens: the footer keeps the key hints only */
 @media (max-width: 560px) {
     html body.ag2:not(#_):not(#__) #ag2-palette .ag2-pal-scope { display: none; }
+    /* two lines (name, then time / preview): several chats of one character must differ */
+    html body.ag2:not(#_):not(#__) #ag2-palette .ag2-pal-txt { flex-direction: column; align-items: stretch; gap: 1px; }
     html body.ag2:not(#_):not(#__) #ag2-palette .ag2-pal-title { max-width: 100%; }
-    html body.ag2:not(#_):not(#__) #ag2-palette .ag2-pal-sub { display: none; }
 }
 
 /* == 5.8b · ST's native popups · toastr · movingDivs (R2b) == */
@@ -9093,6 +9205,7 @@ html body.ag2:not(#_):not(#__) dialog.popup .persona-list .avatar.is_active {
 html body.ag2:not(#_):not(#__) dialog.popup .persona-list .avatar:active {
     outline: none !important;
     box-shadow: inset 0 0 0 2px var(--ag2-accent) !important;
+    transition-duration: var(--ag2-dur-press);
 }
 
 html body.ag2:not(#_):not(#__) dialog.popup .avatar img {
@@ -9142,6 +9255,7 @@ html body.ag2:not(#_):not(#__) dialog.popup .popup-controls .menu_button {
 }
 html body.ag2:not(#_):not(#__) dialog.popup .popup-controls .menu_button:active {
     background: var(--ag2-f1) !important;
+    transition-duration: var(--ag2-dur-press);
 }
 
 html body.ag2:not(#_):not(#__) dialog.popup .popup-controls .popup-button-ok {
@@ -9156,6 +9270,7 @@ html body.ag2:not(#_):not(#__) dialog.popup .popup-controls .popup-button-ok {
 }
 html body.ag2:not(#_):not(#__) dialog.popup .popup-controls .popup-button-ok:active {
     background: var(--ag2-accent-hover) !important;
+    transition-duration: var(--ag2-dur-press);
 }
 
 html body.ag2:not(#_):not(#__) dialog.popup .popup-button-close {
@@ -9184,6 +9299,7 @@ html body.ag2:not(#_):not(#__) dialog.popup .popup-button-close {
 html body.ag2:not(#_):not(#__) dialog.popup .popup-button-close:active {
     background: var(--ag2-f2);
     color: var(--ag2-l1);
+    transition-duration: var(--ag2-dur-press);
 }
 
 html body.ag2:not(#_):not(#__) dialog.popup::backdrop {
@@ -9204,16 +9320,27 @@ html body.ag2:not(#_):not(#__) dialog.popup::backdrop {
     to { opacity: 0; transform: scale(0.97); }
 }
 
-html body.ag2:not(#_):not(#__) dialog.popup[opening] {
+@keyframes ag2-fade-out {
+    to { opacity: 0; }
+}
+
+/* ST asks for no animation on some popups (the blocking loader): .popup--animation-none
+   keeps ST's own 0ms. Exit is shorter than entry (150 vs 200ms); card and backdrop leave on
+   one clock (ST's 125ms ease-in-out backdrop otherwise ended first and closed the dialog). */
+html body.ag2:not(#_):not(#__) dialog.popup:not(.popup--animation-none)[opening] {
     animation: ag2-popup-in var(--ag2-dur) var(--ag2-ease);
 }
 
-html body.ag2:not(#_):not(#__) dialog.popup[closing] {
-    animation: ag2-popup-out var(--ag2-dur) var(--ag2-ease);
+html body.ag2:not(#_):not(#__) dialog.popup:not(.popup--animation-none)[closing] {
+    animation: ag2-popup-out 150ms var(--ag2-ease);
 }
 
 html body.ag2:not(#_):not(#__) dialog.popup[opening]::backdrop {
     animation: none;
+}
+
+html body.ag2:not(#_):not(#__) dialog.popup:not(.popup--animation-none)[closing]::backdrop {
+    animation: ag2-fade-out 150ms var(--ag2-ease) forwards;
 }
 
 /* --- legacy #shadow_popup > #dialogue_popup (z 9999, index.html): confirm/delete/input
@@ -9299,6 +9426,7 @@ html body.ag2:not(#_):not(#__) #dialogue_popup #dialogue_popup_controls .menu_bu
 }
 html body.ag2:not(#_):not(#__) #dialogue_popup #dialogue_popup_controls .menu_button:active {
     background: var(--ag2-f1) !important;
+    transition-duration: var(--ag2-dur-press);
 }
 
 html body.ag2:not(#_):not(#__) #dialogue_popup #dialogue_popup_controls .menu_button#dialogue_popup_ok {
@@ -9313,6 +9441,7 @@ html body.ag2:not(#_):not(#__) #dialogue_popup #dialogue_popup_controls .menu_bu
 }
 html body.ag2:not(#_):not(#__) #dialogue_popup #dialogue_popup_controls .menu_button#dialogue_popup_ok:active {
     background: var(--ag2-accent-hover) !important;
+    transition-duration: var(--ag2-dur-press);
 }
 
 /* --- #character_popup (高级定义, z 4001, index.html): ST's tall full-width panel → a
@@ -9390,6 +9519,7 @@ html body.ag2:not(#_):not(#__) #character_popup #character_cross {
 html body.ag2:not(#_):not(#__) #character_popup #character_cross:active {
     background: var(--ag2-f2);
     color: var(--ag2-l1);
+    transition-duration: var(--ag2-dur-press);
 }
 
 html body.ag2:not(#_):not(#__) #character_popup #character_cross.fa-circle-xmark::before {
@@ -9435,6 +9565,7 @@ html body.ag2:not(#_):not(#__) #character_popup i.editor_maximize:active {
     background: var(--ag2-f3);
     color: var(--ag2-l1) !important;
     opacity: 1;
+    transition-duration: var(--ag2-dur-press);
 }
 
 html body.ag2:not(#_):not(#__) #character_popup h4.flex-container {
@@ -9581,6 +9712,7 @@ html body.ag2:not(#_):not(#__) #character_popup #character_popup_ok {
 }
 html body.ag2:not(#_):not(#__) #character_popup #character_popup_ok:active {
     background: var(--ag2-accent-hover) !important;
+    transition-duration: var(--ag2-dur-press);
 }
 
 /* --- #completion_prompt_manager_popup (生成参数 › 提示词编辑弹窗, z 4002) --- */
@@ -9696,6 +9828,7 @@ html body.ag2:not(#_):not(#__) #completion_prompt_manager_popup #completion_prom
 }
 html body.ag2:not(#_):not(#__) #completion_prompt_manager_popup #completion_prompt_manager_popup_entry_form_save:active {
     background-color: var(--ag2-accent-hover) !important;
+    transition-duration: var(--ag2-dur-press);
 }
 
 /* ST intentionally uses visibility for conditional fields. Collapse only those
@@ -9870,6 +10003,7 @@ html body.ag2:not(#_):not(#__) #select_chat_popup #select_chat_cross {
 html body.ag2:not(#_):not(#__) #select_chat_popup #select_chat_cross:active {
     background: var(--ag2-f2);
     color: var(--ag2-l1);
+    transition-duration: var(--ag2-dur-press);
 }
 
 html body.ag2:not(#_):not(#__) #select_chat_popup :is(#newChatFromManageScreenButton, #chat_import_button) {
@@ -9897,6 +10031,7 @@ html body.ag2:not(#_):not(#__) #select_chat_popup .select_chat_block {
 }
 html body.ag2:not(#_):not(#__) #select_chat_popup .select_chat_block:active {
     background: var(--ag2-f3) !important;
+    transition-duration: var(--ag2-dur-press);
 }
 
 html body.ag2:not(#_):not(#__) #select_chat_popup .select_chat_block[highlight] {
@@ -10208,7 +10343,7 @@ html body.ag2:not(#_):not(#__) #movingDivs > .drawer-content:not(#floatingPrompt
         max-height: calc(var(--ag2-ph-h) - var(--ag2-safe-t) - 68px) !important;
         z-index: 3010 !important;
         background: rgba(28, 28, 33, 0.96) !important;
-        animation: ag2-float-sheet-in 180ms var(--ag2-ease-sheet);
+        animation: ag2-float-sheet-in var(--ag2-dur) var(--ag2-ease-sheet);
     }
     /*ag2-light*/ html body.ag2:where([data-ag2-scheme="light"]).ag2-phone:not(#_):not(#__) :is(#floatingPrompt, #cfgConfig, #logprobsViewer) { background: rgba(250, 250, 252, 0.96) !important; }
 
@@ -10408,6 +10543,7 @@ html body.ag2:not(#_):not(#__) #movingDivs > .drawer-content:not(#floatingPrompt
     html body.ag2.ag2-phone:not(#_):not(#__) :is(#ag2-shell, #ag2-layer) .ag2-menu-item:active:not(:disabled) {
         background: var(--ag2-f3);
         color: var(--ag2-l1);
+        transition-duration: var(--ag2-dur-press);
     }
     html body.ag2.ag2-phone:not(#_):not(#__) :is(#ag2-shell, #ag2-layer) .ag2-menu-item:active:not(:disabled) .ag2-i {
         color: var(--ag2-l2);
@@ -10517,7 +10653,7 @@ html body.ag2:not(#_):not(#__) #movingDivs > .drawer-content:not(#floatingPrompt
         display: none !important;
     }
 
-    html body.ag2.ag2-phone[data-ag2-insp-open]:not(#_):not(#__) :is(#ag2-title, #ag2-ph-back, #ag2-ph-more) {
+    html body.ag2.ag2-phone[data-ag2-insp-open]:not([data-ag2-insp-closing]):not(#_):not(#__) :is(#ag2-title, #ag2-ph-back, #ag2-ph-more) {
         visibility: hidden;
     }
 
@@ -10534,7 +10670,7 @@ html body.ag2:not(#_):not(#__) #movingDivs > .drawer-content:not(#floatingPrompt
         opacity: 1;
         transform: none;
         visibility: visible;
-        transition: transform var(--ag2-dur-panel) var(--ag2-ease-sheet), opacity var(--ag2-dur-panel) ease, visibility 0s;
+        transition: transform var(--ag2-dur-panel) var(--ag2-ease-sheet), opacity var(--ag2-dur-panel) var(--ag2-ease-sheet), visibility 0s;
     }
 
     /* push to the chat: the list slides away left and fades (iOS pop reversed) */
@@ -10543,7 +10679,7 @@ html body.ag2:not(#_):not(#__) #movingDivs > .drawer-content:not(#floatingPrompt
         transform: translateX(-30%);
         visibility: hidden;
         pointer-events: none;
-        transition: transform var(--ag2-dur-panel) var(--ag2-ease-sheet), opacity var(--ag2-dur-panel) ease, visibility 0s linear var(--ag2-dur-panel);
+        transition: transform var(--ag2-dur-panel) var(--ag2-ease-sheet), opacity var(--ag2-dur-panel) var(--ag2-ease-sheet), visibility 0s linear var(--ag2-dur-panel);
     }
 
     html body.ag2.ag2-phone:not(#_):not(#__) #ag2-sidebar .ag2-side-head {
@@ -10627,6 +10763,7 @@ html body.ag2:not(#_):not(#__) #movingDivs > .drawer-content:not(#floatingPrompt
 
     html body.ag2.ag2-phone:not(#_):not(#__) #ag2-shell .ag2-row:active {
         background: rgba(255, 255, 255, 0.08);
+        transition-duration: var(--ag2-dur-press);
     }
     /*ag2-light*/ html body.ag2:where([data-ag2-scheme="light"]).ag2-phone:not(#_):not(#__) #ag2-shell .ag2-row:active { background: rgba(0, 0, 0, 0.04); }
 
@@ -10664,10 +10801,16 @@ html body.ag2:not(#_):not(#__) #movingDivs > .drawer-content:not(#floatingPrompt
         -webkit-backdrop-filter: var(--ag2-blur-float);
         backdrop-filter: var(--ag2-blur-float);
         box-shadow: var(--ag2-rim), var(--ag2-sh2);
+        transition: transform var(--ag2-dur-panel) var(--ag2-ease-sheet), opacity var(--ag2-dur-panel) var(--ag2-ease-sheet), visibility 0s;
     }
 
+    /* pushed to a chat: leaves with the list (same slide, fade and clock), not at t=0 */
     html body.ag2.ag2-phone[data-ag2-ph="chat"]:not([data-ag2-welcome]):not(#_):not(#__) #ag2-tabbar {
-        display: none;
+        opacity: 0;
+        transform: translateX(-30%);
+        visibility: hidden;
+        pointer-events: none;
+        transition: transform var(--ag2-dur-panel) var(--ag2-ease-sheet), opacity var(--ag2-dur-panel) var(--ag2-ease-sheet), visibility 0s linear var(--ag2-dur-panel);
     }
 
     html body.ag2.ag2-phone:not(#_):not(#__) #ag2-tabbar > button {
@@ -10737,14 +10880,18 @@ html body.ag2:not(#_):not(#__) #movingDivs > .drawer-content:not(#floatingPrompt
         width: var(--ag2-win-w);
         height: var(--ag2-win-h);
         border-radius: var(--ag2-r-window) var(--ag2-r-window) 0 0;
-        /* nearly opaque: the list's controls must not read through the sheet */
-        background: rgba(28, 28, 33, 0.94);
+        /* nearly opaque: the list's controls must not read through the sheet. No backdrop
+           blur: under 97% opacity a full-screen 50px blur added ~nothing yet ran every frame
+           of the slide and the drag. */
+        background: rgba(28, 28, 33, 0.97);
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
         animation: ag2-sheet-up var(--ag2-dur-panel) var(--ag2-ease-sheet);
         /* Gesture translate is owned by WAAPI. Do not let reduced's 0.01ms catch-all
            invent an `all` transition when an immediate reset removes inline translate. */
         transition-property: none !important;
     }
-    /*ag2-light*/ html body.ag2:where([data-ag2-scheme="light"]).ag2-phone:not(#_):not(#__) #ag2-settings.ag2-set-phone { background: rgba(250, 250, 252, 0.94); }
+    /*ag2-light*/ html body.ag2:where([data-ag2-scheme="light"]).ag2-phone:not(#_):not(#__) #ag2-settings.ag2-set-phone { background: rgba(250, 250, 252, 0.97); }
 
     html body.ag2.ag2-phone:is(.no-blur, [data-ag2-solid]):not(#_):not(#__) #ag2-settings.ag2-set-phone {
         background: var(--ag2-solid-window);
@@ -11749,6 +11896,7 @@ html body.ag2:not(#_):not(#__) #movingDivs > .drawer-content:not(#floatingPrompt
 
     html body.ag2.ag2-phone.ag2:not(#_):not(#__) #WorldInfo #wiTopBlock > #WIMultiSelector > .ag2-wi-active:active {
         background: var(--ag2-f3);
+        transition-duration: var(--ag2-dur-press);
     }
 
     html body.ag2.ag2-phone.ag2:not(#_):not(#__) #WorldInfo #wiTopBlock > #WIMultiSelector > .ag2-wi-active::after {
@@ -12090,6 +12238,7 @@ html body.ag2:not(#_):not(#__) #movingDivs > .drawer-content:not(#floatingPrompt
 
     html body.ag2.ag2-phone #WorldInfo .ag2-wi-summary:active {
         background: var(--ag2-f3) !important;
+        transition-duration: var(--ag2-dur-press);
     }
 
     /* Expanded entry: title row, then label/value rows on one right edge. */
@@ -14331,6 +14480,14 @@ html body.ag2:not(#_):not(#__) .extensions_url_block {
    height: ST's fixViewport() sets body { position: absolute } for one frame as the splash
    lifts; <html> then has no in-flow content, measures 0px, and every inset:0 shell layer
    (#ag2-shell, the welcome page) collapses for that frame (the sidebar footer jumped to the top). */
+/* 外观 › 配色 crossfade (store.js startViewTransition): the fade token, not the UA's 250ms ease.
+   Literal values: body tokens do not reach these root pseudo-elements. */
+html:has(> body.ag2)::view-transition-old(root),
+html:has(> body.ag2)::view-transition-new(root) {
+    animation-duration: 200ms;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 html:has(> body.ag2:not(#_):not(#__)) {
     height: 100%;
     contain: layout;
@@ -14400,6 +14557,12 @@ html body.ag2:not(#_):not(#__) :is(#ag2-settings, .drawer-content, #character_po
     color-scheme: dark;
 }
 /*ag2-light*/ html body.ag2:where([data-ag2-scheme="light"]):not(#_):not(#__) :is(#ag2-settings, .drawer-content, #character_popup, dialog.popup, #send_form) :is(input, select, textarea) { color-scheme: light; }
+
+/* Lists that gain a scrollbar as they fill keep its room (6px, below) from the start: rows
+   no longer shift sideways when the list grows past the window. Phones: overlay scrollbars. */
+html body.ag2:not(.ag2-phone):not(#_):not(#__) :is(#ag2-pal-list, .ag2-side-list, .ag2-set-body, .ag2-set-nav) {
+    scrollbar-gutter: stable;
+}
 
 /* Real scrolling surfaces only: leave the intentionally hidden QR / anchor bars alone.
    Firefox uses the standard path. WebKit's path resets BOTH standard properties so its
@@ -14902,7 +15065,7 @@ html body.ag2[data-ag2-scheme="light"] .littlewhitebox .menu-tab { border-bottom
 @media (hover: hover) and (pointer: fine) {
     html body.ag2[data-ag2-scheme="light"] .littlewhitebox .menu-tab:hover { color: var(--ag2-l1); }
 }
-html body.ag2[data-ag2-scheme="light"] .littlewhitebox .menu-tab:active { color: var(--ag2-l1); }
+html body.ag2[data-ag2-scheme="light"] .littlewhitebox .menu-tab:active { color: var(--ag2-l1); transition-duration: var(--ag2-dur-press); }
 html body.ag2[data-ag2-scheme="light"] .littlewhitebox .menu-tab.active { border-left-color: var(--ag2-accent); color: var(--ag2-l1); }
 html body.ag2[data-ag2-scheme="light"] .littlewhitebox input[type="checkbox"] + label { color: var(--ag2-l2); }
 html body.ag2[data-ag2-scheme="light"] .littlewhitebox input[type="checkbox"]:checked + label { color: var(--ag2-l1); }

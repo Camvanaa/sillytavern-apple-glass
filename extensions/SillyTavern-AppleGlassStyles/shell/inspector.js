@@ -14,13 +14,13 @@
 // group_edit of the open group. Anything else → ask ST to re-select (its own
 // #rm_button_selected_ch) and show a neutral placeholder meanwhile.
 
-import { icon } from './icons.js?v=20261203TT18';
-import { openMenu, closeMenu } from './menu.js?v=20261203TT18';
-import { local } from './store.js?v=20261203TT18';
-import { ctx, h, guard, clickSt, isDesktop, INSP_ID, setInspector, restoreInspectorPin, getCurrentChatId, toDate, isFloatingOpen, flag, fmtNum } from './util.js?v=20261203TT18';
+import { icon } from './icons.js?v=20261203TT19';
+import { openMenu, closeMenu } from './menu.js?v=20261203TT19';
+import { local } from './store.js?v=20261203TT19';
+import { ctx, h, guard, clickSt, isDesktop, INSP_ID, setInspector, restoreInspectorPin, getCurrentChatId, toDate, isFloatingOpen, flag, fmtNum, slideSheld } from './util.js?v=20261203TT19';
 // linked to the running shell? (util.current)
-export { SHELL } from './util.js?v=20261203TT18';
-import { guarded } from './index.js?v=20261203TT18';
+export { SHELL } from './util.js?v=20261203TT19';
+import { guarded } from './index.js?v=20261203TT19';
 import { openGroupId } from '../../../../group-chats.js';
 
 let panel = null;
@@ -214,7 +214,7 @@ export function sync() {
     if (!mounted) return;
     // both layouts: desktop column / floating panel, phone full-screen sheet (§5.9)
     const open = panel.classList.contains('openDrawer');
-    flag.set('ag2-insp-open', open);
+    slideSheld(() => flag.set('ag2-insp-open', open)); // #sheld follows by FLIP (util)
     if (open) panel.classList.add('pinnedOpen');
     const t = document.querySelector('#ag2-tools [data-act="insp"]');
     if (t) { t.setAttribute('aria-pressed', String(open)); t.classList.toggle('ag2-on', open); }

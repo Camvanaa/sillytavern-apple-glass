@@ -19,14 +19,14 @@
 // the sheet below the head (same CSS variables as the window). Drag the grabber / head down
 // to dismiss.
 
-import { ctx, h, guard, closeSelect2s, toggleDrawer, SET_PANELS, pageOfPanel, isPhone, thumb, personaAvatar, nativeSelectOpen, paintRanges, paintOneRange, current, flag } from './util.js?v=20261203TT18';
+import { ctx, h, guard, closeSelect2s, toggleDrawer, SET_PANELS, pageOfPanel, isPhone, thumb, personaAvatar, nativeSelectOpen, paintRanges, paintOneRange, current, flag, MOTION, reducedMotion } from './util.js?v=20261203TT19';
 // linked to the running shell? (util.current)
-export { SHELL } from './util.js?v=20261203TT18';
-import { icon } from './icons.js?v=20261203TT18';
-import { local, appearance, setAppearance, systemSolid, ACCENTS, READ_SIZE, READ_WIDTH } from './store.js?v=20261203TT18';
-import { isMenuOpen } from './menu.js?v=20261203TT18';
-import { renderUpdates } from './updates.js?v=20261203TT18';
-import { isTauri, renderTauriSettings } from './tauri-settings.js?v=20261203TT18';
+export { SHELL } from './util.js?v=20261203TT19';
+import { icon } from './icons.js?v=20261203TT19';
+import { local, appearance, setAppearance, systemSolid, ACCENTS, READ_SIZE, READ_WIDTH } from './store.js?v=20261203TT19';
+import { isMenuOpen } from './menu.js?v=20261203TT19';
+import { renderUpdates } from './updates.js?v=20261203TT19';
+import { isTauri, renderTauriSettings } from './tauri-settings.js?v=20261203TT19';
 
 const PAGES = [
     { id: 'api', name: '连接', icon: 'plug', tile: 'green', group: 0, lead: '选择 API 来源，填写地址、密钥和模型。' },
@@ -88,9 +88,35 @@ let dragging = false;
 let phoneEntry = false;
 const pageAnimations = new Set();
 
+/** Where a cancelled motion left each surface (translate, or the dim's opacity): the next
+ *  phoneMotion starts there instead of snapping back to its fixed `from` (interruptible). */
+const interrupted = new Map();
+const readXY = node => {
+    const t = getComputedStyle(node).translate;
+    if (!t || t === 'none') return [0, 0];
+    const [x = '0', y = '0'] = t.split(' ');
+    return [parseFloat(x) || 0, parseFloat(y) || 0];
+};
+
 function cancelPageMotion() {
-    for (const animation of pageAnimations) animation.cancel();
+    for (const animation of pageAnimations) {
+        const node = animation.effect?.target;
+        if (node && (animation.playState === 'running' || animation.playState === 'paused')) {
+            interrupted.set(node, node === dim ? { o: parseFloat(getComputedStyle(node).opacity) } : { xy: readXY(node) });
+        }
+        animation.cancel();
+    }
     pageAnimations.clear();
+}
+
+/** Desktop window close: fade + settle (160ms, shorter than the 280ms entry). */
+let exitAnims = [];
+function dropExit({ reverse = false } = {}) {
+    for (const a of exitAnims) {
+        if (reverse && a.playState === 'running') { a.reverse(); a.finished.then(() => a.cancel(), () => {}); }
+        else a.cancel();
+    }
+    exitAnims = [];
 }
 
 function pageSurfaces() {
@@ -131,17 +157,36 @@ function clipDrawers(on) {
 /** The native drawers are siblings of the frame, not its children. Animate both
  * surfaces on one clock; never clone a live form or move a host content node. */
 async function phoneMotion(kind, nodes, valid = () => true) {
+    const caught = new Map(interrupted);
+    interrupted.clear();
     if (!phoneMode || !valid()) return;
     document.body.dataset.ag2SetMotion = kind;
-    if (document.body.classList.contains('reduced-motion') || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (reducedMotion()) return;
     if (document.hidden) return;
     const width = root?.getBoundingClientRect().width || innerWidth;
     const from = kind === 'up' ? `0 ${innerHeight}px` : kind === 'push' ? `${width}px 0` : kind === 'list' ? `${-width * .12}px 0` : '0 0';
     const to = kind === 'pop' ? `${width}px 0` : kind === 'down' ? `0 ${innerHeight}px` : '0 0';
-    const duration = kind === 'list' ? 180 : 260;
-    const animations = nodes.map(node => node.animate([{ translate: from }, { translate: to }], {
-        duration, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'both',
-    }));
+    const xy = v => v.split(' ').map(n => parseFloat(n) || 0);
+    const [fx, fy] = xy(from), [tx, ty] = xy(to);
+    // Taking over an interrupted motion: start where it left the surface, for the share of
+    // the duration the remaining distance needs (one clock for every surface).
+    const lead = nodes.map(n => caught.get(n)?.xy).find(Boolean);
+    const share = lead ? Math.min(1, Math.hypot(tx - lead[0], ty - lead[1]) / (Math.hypot(tx - fx, ty - fy) || 1)) : 1;
+    const full = kind === 'list' ? MOTION.dur : MOTION.panel;
+    const duration = lead ? Math.max(120, Math.round(full * share)) : full;
+    const animations = nodes.map(node => {
+        const c = caught.get(node)?.xy;
+        return node.animate([{ translate: c ? `${c[0]}px ${c[1]}px` : from }, { translate: to }], {
+            duration, easing: MOTION.sheet, fill: 'both',
+        });
+    });
+    // The dim follows the sheet: out with it on close (it used to vanish at the end), back in
+    // from where a cancelled close left it.
+    const dimFrom = caught.get(dim)?.o;
+    if (dim && !dim.hidden && (kind === 'down' || (kind === 'up' && dimFrom != null))) {
+        const o0 = dimFrom ?? (parseFloat(getComputedStyle(dim).opacity) || 1);
+        animations.push(dim.animate([{ opacity: o0 }, { opacity: kind === 'down' ? 0 : 1 }], { duration, easing: MOTION.sheet, fill: 'both' }));
+    }
     for (const animation of animations) { animation.pause(); pageAnimations.add(animation); }
     const release = () => { for (const animation of animations) { animation.cancel(); pageAnimations.delete(animation); } };
     // Hold the first frame until rendering has caught up. A heavy native page (通用, 世界书)
@@ -342,7 +387,7 @@ let results = [];
 
 const loadSearch = async () => {
     if (!searchMod) {
-        const mod = current(await import('./search.js?v=20261203TT18'));
+        const mod = current(await import('./search.js?v=20261203TT19'));
         if (!mod) return null;
         mod.init(PAGES.map(({ id, name, lead }) => ({ id, name, lead })));
         searchMod = mod;
@@ -674,10 +719,15 @@ export function open(page = null) {
         if (!PAGE[page] && !phone) page = 'look';
     }
     if (!isOpenNow) {
+        // Re-opened while closing: the desktop fade turns around; a sheet sliding down is
+        // caught where it is and slides back up from there (not hidden and replayed).
+        dropExit({ reverse: true });
+        cancelPageMotion();
+        const resumed = phone && interrupted.has(root);
         isOpenNow = true;
         phoneMode = phone;
         phoneEntry = phone;
-        if (phone) document.body.dataset.ag2SetMotion = 'opening';
+        if (phone && !resumed) document.body.dataset.ag2SetMotion = 'opening';
         root.classList.toggle('ag2-set-phone', phone);
         root.dataset.level = 'list';
         opener = document.activeElement instanceof HTMLElement && !root.contains(document.activeElement) ? document.activeElement : null;
@@ -732,6 +782,7 @@ async function listNow({ focus = false } = {}, valid) {
         }
     } finally {
         switching--;
+        if (valid()) interrupted.clear();
     }
     if (!valid()) return;
     if (focus) (root.querySelector(`.ag2-set-nav [data-page="${was}"]`) || root.querySelector('.ag2-set-done'))?.focus({ preventScroll: true });
@@ -748,26 +799,39 @@ function sheetOffset(dy = null) {
         if (dy == null) node.style.removeProperty('translate');
         else { translated.add(node); node.style.setProperty('translate', `0 ${dy}px`); }
     }
-    if (dy == null) { translated.clear(); document.body.style.removeProperty('--ag2-sheet-dy'); }
-    else document.body.style.setProperty('--ag2-sheet-dy', dy + 'px');
+    if (dy == null) { translated.clear(); document.body.style.removeProperty('--ag2-sheet-dy'); dim?.style.removeProperty('opacity'); }
+    else {
+        document.body.style.setProperty('--ag2-sheet-dy', dy + 'px');
+        // the dim lightens with the distance the sheet has travelled
+        dim?.style.setProperty('opacity', String(dimAt(dy)));
+    }
 }
+const dimAt = dy => Math.max(0, Math.min(1, 1 - dy / ((root?.getBoundingClientRect().height || innerHeight) || 1)));
 function dragDismiss(handle) {
     handle?.addEventListener('pointerdown', e => {
         if (!isOpenNow || !phoneMode || !e.isPrimary || e.button > 0 || dragging
             || e.target.closest('button, input, a, select, textarea')) return;
         const startDy = parseFloat(getComputedStyle(root).translate.split(' ')[1]) || 0;
         cancelPageMotion();
+        interrupted.clear(); // the finger owns the position now
         activeDragCleanup?.(); // a new pointer takes over the current presentation position
         dragging = true;
         const pointerId = e.pointerId;
         const y0 = e.clientY - startDy;
         const t0 = performance.now();
         let dy = startDy;
+        const samples = [[t0, e.clientY]];
         sheetOffset(dy);
         flag.set('ag2-sheet-drag');
         const move = ev => {
             if (ev.pointerId !== pointerId) return;
-            dy = Math.max(0, ev.clientY - y0); sheetOffset(dy);
+            // upward past the rest position: rubber band (resistance grows), not a hard stop
+            const raw = ev.clientY - y0;
+            dy = raw >= 0 ? raw : -Math.sqrt(-raw) * 2;
+            sheetOffset(dy);
+            const now = performance.now();
+            samples.push([now, ev.clientY]);
+            while (samples.length > 2 && now - samples[0][0] > 100) samples.shift();
         };
         const cleanup = (keepPosition = false) => {
             window.removeEventListener('pointermove', move);
@@ -784,10 +848,12 @@ function dragDismiss(handle) {
         const cancel = ev => { if (ev.pointerId === pointerId) cleanup(); };
         const up = ev => {
             if (ev.pointerId !== pointerId) return;
-            // Presentation includes the interrupted gesture; velocity belongs only to
-            // this pointer's signed movement, not the residual offset it took over.
-            const v = (dy - startDy) / Math.max(1, performance.now() - t0); // px/ms
-            const dismiss = dy > 120 || (dy > 40 && v > 0.6);
+            // Velocity of the release itself: the last ~100ms of this pointer's movement
+            // (a slow drag that ends in a flick dismisses; one that stops does not).
+            const now = performance.now();
+            const s0 = samples.find(s => now - s[0] <= 100) || [now, ev.clientY];
+            const v = (ev.clientY - s0[1]) / Math.max(16, now - s0[0]); // px/ms
+            const dismiss = dy > 120 || (dy > 16 && v > 0.11);
             cleanup(true);
             settleDrag(dy, dismiss);
         };
@@ -812,8 +878,9 @@ function settleDrag(from, dismiss) {
     const start = performance.now();
     const animations = [...translated].map(node => node.animate(
         [{ translate: `0 ${from}px` }, { translate: `0 ${to}px` }],
-        { duration: 200, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'forwards' },
+        { duration: MOTION.dur, easing: MOTION.ease, fill: 'forwards' },
     ));
+    if (dim) animations.push(dim.animate([{ opacity: dimAt(from) }, { opacity: dismiss ? 0 : 1 }], { duration: MOTION.dur, easing: MOTION.ease, fill: 'forwards' }));
     // One release timestamp for both surfaces, rather than each animation waiting for
     // its first render opportunity before starting the 200ms clock.
     for (const animation of animations) animation.startTime = start;
@@ -878,6 +945,7 @@ async function goNow(page, { focus = false } = {}, valid) {
         }
     } finally {
         switching--;
+        if (valid()) interrupted.clear();
     }
     if (!valid()) return;
     if (focus) root.querySelector(phoneMode ? '.ag2-set-back' : `.ag2-set-item[data-page="${page}"]`)?.focus({ preventScroll: true });
@@ -942,6 +1010,19 @@ export async function close({ motion = true } = {}) {
     if (phoneMode && motion && !phoneEntry) {
         await phoneMotion('down', [root, ...openPanels().map(id => document.getElementById(id))], () => ticket === intent && !isOpenNow && !!root);
         if (ticket !== intent || isOpenNow || !root) return;
+    } else if (!phoneMode && motion && !reducedMotion() && !document.hidden && !root.hidden) {
+        // The window used to vanish at once: fade it (with its ST page and the dim) and let it
+        // settle back to 0.985, 160ms — shorter than the 280ms entry (§7).
+        const o = { duration: 160, easing: MOTION.ease, fill: 'forwards' };
+        dropExit();
+        const mine = exitAnims = [
+            root.animate([{ opacity: 1, scale: 1 }, { opacity: 0, scale: 0.985 }], o),
+            ...openPanels().map(id => document.getElementById(id)).filter(Boolean).map(n => n.animate([{ opacity: 1 }, { opacity: 0 }], o)),
+            ...(dim ? [dim.animate([{ opacity: 1 }, { opacity: 0 }], o)] : []),
+        ];
+        let done = true;
+        await Promise.race([Promise.all(mine.map(a => a.finished)), new Promise(r => setTimeout(r, 400))]).catch(() => { done = false; });
+        if (!done || exitAnims !== mine || ticket !== intent || isOpenNow || !root) return;
     }
     phoneEntry = false;
     // Drawers close first (synchronous class flip inside doNavbarIconClick) while the window
@@ -961,6 +1042,8 @@ export async function close({ motion = true } = {}) {
     if (ticket === intent && !isOpenNow) {
         clearSelects(); // hidden now: cleanup cannot interrupt the exit animation
         clipDrawers(false);
+        dropExit(); // drawers closed, window hidden: the faded state can go
+        interrupted.clear();
     }
     if (ticket === intent && !isOpenNow && previousOpener?.isConnected) previousOpener.focus({ preventScroll: true });
 }
@@ -969,6 +1052,8 @@ export async function close({ motion = true } = {}) {
  *  been switched from inside 通用, where the user keeps working in the classic drawer). */
 export function unmount() {
     cancelPageMotion();
+    interrupted.clear();
+    dropExit();
     phoneEntry = false;
     delete document.body.dataset.ag2SetMotion;
     clearSelects();
@@ -1075,7 +1160,7 @@ function onKey(e) {
         return;
     }
     if (phoneMode && root.dataset.level === 'page') { list({ focus: true }); return; }
-    close();
+    close({ motion: false }); // a keyboard action lands at once (§7), as ⌘. and ⌘\ do
 }
 
 // ------------------------------------------------------------------ shell pages
