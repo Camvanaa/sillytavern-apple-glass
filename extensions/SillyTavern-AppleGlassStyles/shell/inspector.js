@@ -14,13 +14,13 @@
 // group_edit of the open group. Anything else → ask ST to re-select (its own
 // #rm_button_selected_ch) and show a neutral placeholder meanwhile.
 
-import { icon } from './icons.js?v=20261126TT16';
-import { openMenu, closeMenu } from './menu.js?v=20261126TT16';
-import { local } from './store.js?v=20261126TT16';
-import { ctx, h, guard, clickSt, isDesktop, INSP_ID, setInspector, restoreInspectorPin, getCurrentChatId, toDate, isFloatingOpen, flag } from './util.js?v=20261126TT16';
+import { icon } from './icons.js?v=20261203TT17';
+import { openMenu, closeMenu } from './menu.js?v=20261203TT17';
+import { local } from './store.js?v=20261203TT17';
+import { ctx, h, guard, clickSt, isDesktop, INSP_ID, setInspector, restoreInspectorPin, getCurrentChatId, toDate, isFloatingOpen, flag } from './util.js?v=20261203TT17';
 // linked to the running shell? (util.current)
-export { SHELL } from './util.js?v=20261126TT16';
-import { guarded } from './index.js?v=20261126TT16';
+export { SHELL } from './util.js?v=20261203TT17';
+import { guarded } from './index.js?v=20261203TT17';
 import { openGroupId } from '../../../../group-chats.js';
 
 let panel = null;

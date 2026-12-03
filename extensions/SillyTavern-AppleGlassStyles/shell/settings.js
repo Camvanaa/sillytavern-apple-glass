@@ -19,14 +19,14 @@
 // the sheet below the head (same CSS variables as the window). Drag the grabber / head down
 // to dismiss.
 
-import { ctx, h, guard, closeSelect2s, toggleDrawer, SET_PANELS, pageOfPanel, isPhone, thumb, personaAvatar, nativeSelectOpen, paintRanges, paintOneRange, current, flag } from './util.js?v=20261126TT16';
+import { ctx, h, guard, closeSelect2s, toggleDrawer, SET_PANELS, pageOfPanel, isPhone, thumb, personaAvatar, nativeSelectOpen, paintRanges, paintOneRange, current, flag } from './util.js?v=20261203TT17';
 // linked to the running shell? (util.current)
-export { SHELL } from './util.js?v=20261126TT16';
-import { icon } from './icons.js?v=20261126TT16';
-import { local, appearance, setAppearance, ACCENTS, READ_SIZE, READ_WIDTH } from './store.js?v=20261126TT16';
-import { isMenuOpen } from './menu.js?v=20261126TT16';
-import { renderUpdates } from './updates.js?v=20261126TT16';
-import { isTauri, renderTauriSettings } from './tauri-settings.js?v=20261126TT16';
+export { SHELL } from './util.js?v=20261203TT17';
+import { icon } from './icons.js?v=20261203TT17';
+import { local, appearance, setAppearance, systemSolid, ACCENTS, READ_SIZE, READ_WIDTH } from './store.js?v=20261203TT17';
+import { isMenuOpen } from './menu.js?v=20261203TT17';
+import { renderUpdates } from './updates.js?v=20261203TT17';
+import { isTauri, renderTauriSettings } from './tauri-settings.js?v=20261203TT17';
 
 const PAGES = [
     { id: 'api', name: '连接', icon: 'plug', tile: 'green', group: 0, lead: '选择 API 来源，填写地址、密钥和模型。' },
@@ -342,7 +342,7 @@ let results = [];
 
 const loadSearch = async () => {
     if (!searchMod) {
-        const mod = current(await import('./search.js?v=20261126TT16'));
+        const mod = current(await import('./search.js?v=20261203TT17'));
         if (!mod) return null;
         mod.init(PAGES.map(({ id, name, lead }) => ({ id, name, lead })));
         searchMod = mod;
@@ -1099,6 +1099,8 @@ const SCHEME_TEXT = [['light', '浅色'], ['dark', '深色'], ['auto', '自动']
 const schemeWin = k => `<i class="ag2-sch-win ag2-sch-${k}"><i class="ag2-sch-side"></i><i class="ag2-sch-main"><i></i><i></i><i class="ag2-sch-acc"></i></i></i>`;
 const schemeThumb = k => k === 'auto' ? schemeWin('light') + schemeWin('dark ag2-sch-half') : schemeWin(k);
 
+const GLASS_SUB = '关闭后改用不透明材质，低端设备更流畅';
+
 function renderLook(body) {
     body.innerHTML = `
         <div class="ag2-set-gtitle">配色</div>
@@ -1149,7 +1151,7 @@ function renderLook(body) {
                 </select>${icon('chevron-down', 13)}</span>
             </div>
             ${sw('reduced', '减少动态效果', '跟随系统设置；开启后关闭所有过渡和动画')}
-            ${sw('glass', '毛玻璃', '关闭后改用不透明材质，低端设备更流畅')}
+            ${sw('glass', '毛玻璃', GLASS_SUB)}
         </div>`;
     syncLook(body);
 }
@@ -1175,7 +1177,11 @@ function syncLook(body = root?.querySelector('.ag2-set-body')) {
     const osReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     setSwitch(body.querySelector('[data-k="reduced"]'), !!rm?.checked || osReduced, !rm || osReduced);
     const fast = document.getElementById('fast_ui_mode');
-    setSwitch(body.querySelector('[data-k="glass"]'), !fast?.checked, !fast);
+    const osSolid = systemSolid(); // 降低透明度 / 增强对比度 in the system settings
+    const glass = body.querySelector('[data-k="glass"]');
+    setSwitch(glass, !fast?.checked && !osSolid, !fast || osSolid);
+    glass.closest('.ag2-set-row').querySelector('small').textContent = osSolid
+        ? '系统已开启“降低透明度”或“增强对比度”，已改用不透明材质' : GLASS_SUB;
     // current background (ST paints it on #bg1; a per-chat one on #bg_custom)
     const thumb = body.querySelector('.ag2-wallthumb');
     const custom = document.getElementById('bg_custom');

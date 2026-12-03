@@ -9,6 +9,11 @@
    styles, use `html body.ag2:not(#_):not(#__)` + !important (same trick as
    apple-theme.css).
 
+   Hover rule: a hover look goes inside `@media (hover: hover) and (pointer: fine)`
+   with the same look on `:active` right after it (touch keeps :hover after a tap;
+   the press shows only while the finger is down). Reveal-on-hover (`:not(:hover)`)
+   rules stay outside: on touch a tap is the only way to reveal.
+
    Sections follow the design numbering:
      0 · Tokens (§6 visual spec, §7 motion)        ← P0
      1 · Typography (ported from apple-theme.css §1) ← P0
@@ -211,8 +216,9 @@ html body.ag2[data-ag2-scheme="light"] {
 }
 
 /* No-blur mode: ST's fast_ui_mode adds body.no-blur. Swap materials for opaque
-   colours so surfaces built from the tokens stay legible without blur. */
-html body.ag2.no-blur {
+   colours so surfaces built from the tokens stay legible without blur. The system's
+   降低透明度 / 增强对比度 do the same (store.js sets body[data-ag2-solid]). */
+html body.ag2:is(.no-blur, [data-ag2-solid]) {
     --ag2-mat-side: var(--ag2-solid-side);
     --ag2-mat-float: var(--ag2-solid-float);
     --ag2-mat-window: var(--ag2-solid-window);
@@ -221,6 +227,27 @@ html body.ag2.no-blur {
     --ag2-blur-float: none;
     --ag2-blur-window: none;
     --ag2-blur-menu: none;
+}
+
+/* 增强对比度 (prefers-contrast: more): labels, separators and the glass rim gain contrast,
+   materials go opaque (above). Dark first, light after it (same weight, later wins). */
+@media (prefers-contrast: more) {
+    html body.ag2.ag2 {
+        --ag2-l2: rgba(235, 235, 245, 0.8);
+        --ag2-l3: rgba(235, 235, 245, 0.62);
+        --ag2-l4: rgba(235, 235, 245, 0.44);
+        --ag2-sep: rgba(255, 255, 255, 0.18);
+        --ag2-sep-strong: rgba(255, 255, 255, 0.28);
+        --ag2-rim: inset 0 0 0 0.5px rgba(255, 255, 255, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    }
+    html body.ag2[data-ag2-scheme="light"] {
+        --ag2-l2: rgba(60, 60, 67, 0.86);
+        --ag2-l3: rgba(60, 60, 67, 0.7);
+        --ag2-l4: rgba(60, 60, 67, 0.5);
+        --ag2-sep: rgba(0, 0, 0, 0.2);
+        --ag2-sep-strong: rgba(0, 0, 0, 0.3);
+        --ag2-rim: inset 0 0 0 0.5px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+    }
 }
 
 /* == 1 · Typography == */
@@ -447,6 +474,23 @@ html body.ag2 :is(#ag2-shell, #ag2-layer) :focus {
     outline: none;
 }
 
+/* Touch: a control is not text. A long press on a button must not select its label or
+   open the link callout (iOS); messages, inputs and other content stay selectable. */
+html body.ag2 :where(button, [role="button"], [role="tab"], [role="menuitem"], [role="radio"], [role="switch"],
+    .interactable, .menu_button, .menu_button_icon, .mes_button, .mes_btn, .swipe_left, .swipe_right, .qr--button,
+    .ag2-cap, #ag2-tabbar, #leftSendForm > *, #rightSendForm > *, #send_but, #mes_stop) {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+}
+
+/* Scrolling past the end of a panel stays in that panel: no pull-to-refresh (Android
+   Chrome reloads the tavern) and no page bounce that drags the fixed shell along (iOS).
+   The root's own overscroll is switched off in §13 (html rule). */
+html body.ag2 :is(#chat, #ag2-settings .ag2-set-body, dialog.popup .popup-content, #select_chat_div) {
+    overscroll-behavior-y: contain;
+}
+
 /* Focus ring only for keyboard use (§8): 3px accent */
 html body.ag2 :is(#ag2-shell, #ag2-layer, #ag2-settings) :focus-visible {
     outline: 3px solid var(--ag2-accent) !important;
@@ -472,7 +516,13 @@ html body.ag2 #ag2-shell .ag2-ib {
     transition: background-color var(--ag2-dur) ease, color var(--ag2-dur) ease;
 }
 
-html body.ag2 #ag2-shell .ag2-ib:hover {
+@media (hover: hover) and (pointer: fine) {
+    html body.ag2 #ag2-shell .ag2-ib:hover {
+        background: var(--ag2-f4);
+        color: var(--ag2-l1);
+    }
+}
+html body.ag2 #ag2-shell .ag2-ib:active {
     background: var(--ag2-f4);
     color: var(--ag2-l1);
 }
@@ -498,7 +548,12 @@ html body.ag2 #ag2-shell .ag2-btn {
     transition: background-color var(--ag2-dur) ease;
 }
 
-html body.ag2 #ag2-shell .ag2-btn:hover {
+@media (hover: hover) and (pointer: fine) {
+    html body.ag2 #ag2-shell .ag2-btn:hover {
+        background: var(--ag2-f1);
+    }
+}
+html body.ag2 #ag2-shell .ag2-btn:active {
     background: var(--ag2-f1);
 }
 
@@ -602,7 +657,12 @@ html body.ag2 #ag2-shell .ag2-search {
     transition: background-color var(--ag2-dur) ease;
 }
 
-html body.ag2 #ag2-shell .ag2-search:hover {
+@media (hover: hover) and (pointer: fine) {
+    html body.ag2 #ag2-shell .ag2-search:hover {
+        background: var(--ag2-f2);
+    }
+}
+html body.ag2 #ag2-shell .ag2-search:active {
     background: var(--ag2-f2);
 }
 
@@ -687,10 +747,16 @@ html body.ag2 #ag2-shell .ag2-row {
     transition: background-color var(--ag2-dur) ease;
 }
 
-html body.ag2 #ag2-shell .ag2-row:hover {
+@media (hover: hover) and (pointer: fine) {
+    html body.ag2 #ag2-shell .ag2-row:hover {
+        background: rgba(255, 255, 255, 0.06);
+    }
+    /*ag2-light*/ html body.ag2:where([data-ag2-scheme="light"]) #ag2-shell .ag2-row:hover { background: rgba(0, 0, 0, 0.03); }
+}
+html body.ag2 #ag2-shell .ag2-row:active {
     background: rgba(255, 255, 255, 0.06);
 }
-/*ag2-light*/ html body.ag2:where([data-ag2-scheme="light"]) #ag2-shell .ag2-row:hover { background: rgba(0, 0, 0, 0.03); }
+/*ag2-light*/ html body.ag2:where([data-ag2-scheme="light"]) #ag2-shell .ag2-row:active { background: rgba(0, 0, 0, 0.03); }
 
 /* Selected: .11 fill + top inner highlight (§5.1) */
 html body.ag2 #ag2-shell .ag2-row.ag2-on {
@@ -817,8 +883,14 @@ html body.ag2 #ag2-shell .ag2-conn {
     text-overflow: ellipsis;
 }
 
-html body.ag2 #ag2-shell .ag2-conn:hover,
-html body.ag2 #ag2-shell .ag2-persona:hover {
+@media (hover: hover) and (pointer: fine) {
+    html body.ag2 #ag2-shell .ag2-conn:hover,
+    html body.ag2 #ag2-shell .ag2-persona:hover {
+        background: var(--ag2-f4);
+    }
+}
+html body.ag2 #ag2-shell .ag2-conn:active,
+html body.ag2 #ag2-shell .ag2-persona:active {
     background: var(--ag2-f4);
 }
 
@@ -1002,7 +1074,12 @@ html body.ag2 #ag2-shell .ag2-tool {
     transition: background-color var(--ag2-dur) ease;
 }
 
-html body.ag2 #ag2-shell .ag2-tool:hover {
+@media (hover: hover) and (pointer: fine) {
+    html body.ag2 #ag2-shell .ag2-tool:hover {
+        background: var(--ag2-f4);
+    }
+}
+html body.ag2 #ag2-shell .ag2-tool:active {
     background: var(--ag2-f4);
 }
 
@@ -1101,15 +1178,33 @@ html body.ag2 :is(#ag2-shell, #ag2-layer) .ag2-menu-item .ag2-i {
     color: var(--ag2-l2);
 }
 
-html body.ag2 :is(#ag2-shell, #ag2-layer) .ag2-menu-item:hover:not(:disabled),
 html body.ag2 :is(#ag2-shell, #ag2-layer) .ag2-menu-item:focus-visible {
     background: var(--ag2-accent);
     color: #fff;
     outline: none !important;
 }
+@media (hover: hover) and (pointer: fine) {
+    html body.ag2 :is(#ag2-shell, #ag2-layer) .ag2-menu-item:hover:not(:disabled) {
+        background: var(--ag2-accent);
+        color: #fff;
+        outline: none !important;
+    }
+}
+html body.ag2 :is(#ag2-shell, #ag2-layer) .ag2-menu-item:active:not(:disabled) {
+    background: var(--ag2-accent);
+    color: #fff;
+    outline: none !important;
+}
 
-html body.ag2 :is(#ag2-shell, #ag2-layer) .ag2-menu-item:hover:not(:disabled) .ag2-i,
 html body.ag2 :is(#ag2-shell, #ag2-layer) .ag2-menu-item:focus-visible .ag2-i {
+    color: #fff;
+}
+@media (hover: hover) and (pointer: fine) {
+    html body.ag2 :is(#ag2-shell, #ag2-layer) .ag2-menu-item:hover:not(:disabled) .ag2-i {
+        color: #fff;
+    }
+}
+html body.ag2 :is(#ag2-shell, #ag2-layer) .ag2-menu-item:active:not(:disabled) .ag2-i {
     color: #fff;
 }
 
@@ -1118,13 +1213,27 @@ html body.ag2 :is(#ag2-shell, #ag2-layer) .ag2-menu-item.ag2-danger .ag2-i {
     color: var(--ag2-red);
 }
 
-html body.ag2 :is(#ag2-shell, #ag2-layer) .ag2-menu-item.ag2-danger:hover,
 html body.ag2 :is(#ag2-shell, #ag2-layer) .ag2-menu-item.ag2-danger:focus-visible {
     background: var(--ag2-red);
 }
+@media (hover: hover) and (pointer: fine) {
+    html body.ag2 :is(#ag2-shell, #ag2-layer) .ag2-menu-item.ag2-danger:hover {
+        background: var(--ag2-red);
+    }
+}
+html body.ag2 :is(#ag2-shell, #ag2-layer) .ag2-menu-item.ag2-danger:active {
+    background: var(--ag2-red);
+}
 
-html body.ag2 :is(#ag2-shell, #ag2-layer) .ag2-menu-item.ag2-danger:hover .ag2-i,
 html body.ag2 :is(#ag2-shell, #ag2-layer) .ag2-menu-item.ag2-danger:focus-visible .ag2-i {
+    color: #fff;
+}
+@media (hover: hover) and (pointer: fine) {
+    html body.ag2 :is(#ag2-shell, #ag2-layer) .ag2-menu-item.ag2-danger:hover .ag2-i {
+        color: #fff;
+    }
+}
+html body.ag2 :is(#ag2-shell, #ag2-layer) .ag2-menu-item.ag2-danger:active .ag2-i {
     color: #fff;
 }
 
@@ -1197,10 +1306,16 @@ html body.ag2 #ag2-shell .ag2-wel-actions .ag2-btn {
 }
 /*ag2-light*/ html body.ag2:where([data-ag2-scheme="light"]) #ag2-shell .ag2-wel-actions .ag2-btn { background: rgba(250, 250, 252, 0.72); }
 
-html body.ag2 #ag2-shell .ag2-wel-actions .ag2-btn:hover {
+@media (hover: hover) and (pointer: fine) {
+    html body.ag2 #ag2-shell .ag2-wel-actions .ag2-btn:hover {
+        background: rgba(44, 44, 51, 0.86);
+    }
+    /*ag2-light*/ html body.ag2:where([data-ag2-scheme="light"]) #ag2-shell .ag2-wel-actions .ag2-btn:hover { background: rgba(250, 250, 252, 0.86); }
+}
+html body.ag2 #ag2-shell .ag2-wel-actions .ag2-btn:active {
     background: rgba(44, 44, 51, 0.86);
 }
-/*ag2-light*/ html body.ag2:where([data-ag2-scheme="light"]) #ag2-shell .ag2-wel-actions .ag2-btn:hover { background: rgba(250, 250, 252, 0.86); }
+/*ag2-light*/ html body.ag2:where([data-ag2-scheme="light"]) #ag2-shell .ag2-wel-actions .ag2-btn:active { background: rgba(250, 250, 252, 0.86); }
 
 html body.ag2 .ag2-wel-inner {
     width: min(760px, calc(100% - var(--ag2-pad-wide) * 2));
@@ -1246,10 +1361,16 @@ html body.ag2 #ag2-shell .ag2-wel-card {
 }
 /*ag2-light*/ html body.ag2:where([data-ag2-scheme="light"]) #ag2-shell .ag2-wel-card { background: rgba(250, 250, 252, 0.72); }
 
-html body.ag2 #ag2-shell .ag2-wel-card:hover {
+@media (hover: hover) and (pointer: fine) {
+    html body.ag2 #ag2-shell .ag2-wel-card:hover {
+        background: rgba(44, 44, 51, 0.82);
+    }
+    /*ag2-light*/ html body.ag2:where([data-ag2-scheme="light"]) #ag2-shell .ag2-wel-card:hover { background: rgba(250, 250, 252, 0.82); }
+}
+html body.ag2 #ag2-shell .ag2-wel-card:active {
     background: rgba(44, 44, 51, 0.82);
 }
-/*ag2-light*/ html body.ag2:where([data-ag2-scheme="light"]) #ag2-shell .ag2-wel-card:hover { background: rgba(250, 250, 252, 0.82); }
+/*ag2-light*/ html body.ag2:where([data-ag2-scheme="light"]) #ag2-shell .ag2-wel-card:active { background: rgba(250, 250, 252, 0.82); }
 
 html body.ag2 .ag2-wel-card-head {
     display: flex;
@@ -1889,8 +2010,15 @@ html body.ag2.immersive-mode:not(#_):not(#__) #ap-jump-latest {
         display: inline-flex;
     }
 
-    html body.ag2:not(#_):not(#__) #chat .mes :is(.mes_buttons, .extraMesButtons) > .mes_button:hover,
-    html body.ag2:not(#_):not(#__) #chat .mes .mes_buttons > .mes_btn:hover {
+    @media (hover: hover) and (pointer: fine) {
+        html body.ag2:not(#_):not(#__) #chat .mes :is(.mes_buttons, .extraMesButtons) > .mes_button:hover,
+        html body.ag2:not(#_):not(#__) #chat .mes .mes_buttons > .mes_btn:hover {
+            background: var(--ag2-f4) !important;
+            color: var(--ag2-l1) !important;
+        }
+    }
+    html body.ag2:not(#_):not(#__) #chat .mes :is(.mes_buttons, .extraMesButtons) > .mes_button:active,
+    html body.ag2:not(#_):not(#__) #chat .mes .mes_buttons > .mes_btn:active {
         background: var(--ag2-f4) !important;
         color: var(--ag2-l1) !important;
     }
@@ -1958,8 +2086,15 @@ html body.ag2.immersive-mode:not(#_):not(#__) #ap-jump-latest {
         opacity: 1;
     }
 
-    html body.ag2:not(#_):not(#__) #chat .mes .swipe_left:hover,
-    html body.ag2:not(#_):not(#__) #chat .mes .swipe_right:hover {
+    @media (hover: hover) and (pointer: fine) {
+        html body.ag2:not(#_):not(#__) #chat .mes .swipe_left:hover,
+        html body.ag2:not(#_):not(#__) #chat .mes .swipe_right:hover {
+            background: var(--ag2-f3);
+            color: var(--ag2-l1) !important;
+        }
+    }
+    html body.ag2:not(#_):not(#__) #chat .mes .swipe_left:active,
+    html body.ag2:not(#_):not(#__) #chat .mes .swipe_right:active {
         background: var(--ag2-f3);
         color: var(--ag2-l1) !important;
     }
@@ -2099,7 +2234,13 @@ html body.ag2.immersive-mode:not(#_):not(#__) #ap-jump-latest {
         font-size: 13px !important;
     }
 
-    html body.ag2:not(#_):not(#__) #chat .mes .mes_edit_buttons > .menu_button:hover {
+    @media (hover: hover) and (pointer: fine) {
+        html body.ag2:not(#_):not(#__) #chat .mes .mes_edit_buttons > .menu_button:hover {
+            background: var(--ag2-f2) !important;
+            color: var(--ag2-l1) !important;
+        }
+    }
+    html body.ag2:not(#_):not(#__) #chat .mes .mes_edit_buttons > .menu_button:active {
         background: var(--ag2-f2) !important;
         color: var(--ag2-l1) !important;
     }
@@ -2634,8 +2775,15 @@ html body.ag2.immersive-mode:not(#_):not(#__) #ap-jump-latest {
         transition: color var(--ag2-dur) ease;
     }
 
-    html body.ag2:not(#_):not(#__):not(#___):not(#____) #chat .mes.smallSysMes:not(:has(.edit_textarea)):hover .mes_text,
     html body.ag2:not(#_):not(#__):not(#___):not(#____) #chat .mes.smallSysMes:not(:has(.edit_textarea)):focus-within .mes_text {
+        color: var(--ag2-l1) !important;
+    }
+    @media (hover: hover) and (pointer: fine) {
+        html body.ag2:not(#_):not(#__):not(#___):not(#____) #chat .mes.smallSysMes:not(:has(.edit_textarea)):hover .mes_text {
+            color: var(--ag2-l1) !important;
+        }
+    }
+    html body.ag2:not(#_):not(#__):not(#___):not(#____) #chat .mes.smallSysMes:not(:has(.edit_textarea)):active .mes_text {
         color: var(--ag2-l1) !important;
     }
 
@@ -2792,10 +2940,16 @@ html body.ag2.immersive-mode:not(#_):not(#__) #ap-jump-latest {
     }
     /*ag2-light*/ html body.ag2:where([data-ag2-scheme="light"]):not(#_):not(#__) :is(#qr--bar, #qr-bar) :is(.qr--button, .menu_button) { background: rgba(250, 250, 252, 0.78) !important; }
 
-    html body.ag2:not(#_):not(#__) :is(#qr--bar, #qr-bar) :is(.qr--button, .menu_button):hover {
+    @media (hover: hover) and (pointer: fine) {
+        html body.ag2:not(#_):not(#__) :is(#qr--bar, #qr-bar) :is(.qr--button, .menu_button):hover {
+            background: rgba(62, 62, 72, 0.86) !important;
+        }
+        /*ag2-light*/ html body.ag2:where([data-ag2-scheme="light"]):not(#_):not(#__) :is(#qr--bar, #qr-bar) :is(.qr--button, .menu_button):hover { background: rgba(250, 250, 252, 0.86) !important; }
+    }
+    html body.ag2:not(#_):not(#__) :is(#qr--bar, #qr-bar) :is(.qr--button, .menu_button):active {
         background: rgba(62, 62, 72, 0.86) !important;
     }
-    /*ag2-light*/ html body.ag2:where([data-ag2-scheme="light"]):not(#_):not(#__) :is(#qr--bar, #qr-bar) :is(.qr--button, .menu_button):hover { background: rgba(250, 250, 252, 0.86) !important; }
+    /*ag2-light*/ html body.ag2:where([data-ag2-scheme="light"]):not(#_):not(#__) :is(#qr--bar, #qr-bar) :is(.qr--button, .menu_button):active { background: rgba(250, 250, 252, 0.86) !important; }
 
     /* Hidden by their owners stays hidden: QR助手 folds sets and capsules into its own menu
        (.qrq-hidden-by-plugin, mixed sets), bar toggles collapse the row, or an inline /
@@ -2827,7 +2981,13 @@ html body.ag2.immersive-mode:not(#_):not(#__) #ap-jump-latest {
         display: inline-flex;
     }
 
-    html body.ag2:not(#_):not(#__) #ag2-qr-add:hover {
+    @media (hover: hover) and (pointer: fine) {
+        html body.ag2:not(#_):not(#__) #ag2-qr-add:hover {
+            background: var(--ag2-f4);
+            color: var(--ag2-l1);
+        }
+    }
+    html body.ag2:not(#_):not(#__) #ag2-qr-add:active {
         background: var(--ag2-f4);
         color: var(--ag2-l1);
     }
@@ -2939,8 +3099,15 @@ html body.ag2.immersive-mode:not(#_):not(#__) #ap-jump-latest {
         transition: background-color var(--ag2-dur) ease, color var(--ag2-dur) ease;
     }
 
-    html body.ag2:not(#_):not(#__) #leftSendForm > :not(#ag2-plus):hover,
-    html body.ag2:not(#_):not(#__) #rightSendForm > :not(#ag2-model):not(#send_but):not(#mes_stop):hover {
+    @media (hover: hover) and (pointer: fine) {
+        html body.ag2:not(#_):not(#__) #leftSendForm > :not(#ag2-plus):hover,
+        html body.ag2:not(#_):not(#__) #rightSendForm > :not(#ag2-model):not(#send_but):not(#mes_stop):hover {
+            background: var(--ag2-f4) !important;
+            color: var(--ag2-l1) !important;
+        }
+    }
+    html body.ag2:not(#_):not(#__) #leftSendForm > :not(#ag2-plus):active,
+    html body.ag2:not(#_):not(#__) #rightSendForm > :not(#ag2-model):not(#send_but):not(#mes_stop):active {
         background: var(--ag2-f4) !important;
         color: var(--ag2-l1) !important;
     }
@@ -2973,7 +3140,10 @@ html body.ag2.immersive-mode:not(#_):not(#__) #ap-jump-latest {
         transition: background-color var(--ag2-dur) ease;
     }
 
-    html body.ag2:not(#_):not(#__) #ag2-plus:hover { background: var(--ag2-f3); }
+    @media (hover: hover) and (pointer: fine) {
+        html body.ag2:not(#_):not(#__) #ag2-plus:hover { background: var(--ag2-f3); }
+    }
+    html body.ag2:not(#_):not(#__) #ag2-plus:active { background: var(--ag2-f3); }
     html body.ag2:not(#_):not(#__) #ag2-plus.ag2-open { background: rgba(255, 255, 255, 0.16); }
 /*ag2-light*/ html body.ag2:where([data-ag2-scheme="light"]):not(#_):not(#__) #ag2-plus.ag2-open { background: rgba(0, 0, 0, 0.08); }
     html body.ag2:not(#_):not(#__) #ag2-plus .ag2-x-i,
@@ -3002,8 +3172,17 @@ html body.ag2.immersive-mode:not(#_):not(#__) #ap-jump-latest {
         transition: background-color var(--ag2-dur) ease, color var(--ag2-dur) ease;
     }
 
-    html body.ag2:not(#_):not(#__) #ag2-model:hover,
     html body.ag2:not(#_):not(#__) #ag2-model.ag2-open {
+        background: var(--ag2-f4);
+        color: var(--ag2-l1);
+    }
+    @media (hover: hover) and (pointer: fine) {
+        html body.ag2:not(#_):not(#__) #ag2-model:hover {
+            background: var(--ag2-f4);
+            color: var(--ag2-l1);
+        }
+    }
+    html body.ag2:not(#_):not(#__) #ag2-model:active {
         background: var(--ag2-f4);
         color: var(--ag2-l1);
     }
@@ -3063,7 +3242,12 @@ html body.ag2.immersive-mode:not(#_):not(#__) #ap-jump-latest {
         color: #fff !important;
     }
 
-    html body.ag2:not(#_):not(#__) #send_form.ag2-has-text #send_but:hover {
+    @media (hover: hover) and (pointer: fine) {
+        html body.ag2:not(#_):not(#__) #send_form.ag2-has-text #send_but:hover {
+            background: var(--ag2-accent-hover) !important;
+        }
+    }
+    html body.ag2:not(#_):not(#__) #send_form.ag2-has-text #send_but:active {
         background: var(--ag2-accent-hover) !important;
     }
 
@@ -3172,7 +3356,13 @@ html body.ag2[data-ag2-wand-open]:not(#_):not(#__) #extensionsMenu .list-group-i
     cursor: pointer;
 }
 
-html body.ag2[data-ag2-wand-open]:not(#_):not(#__) #extensionsMenu .list-group-item:hover {
+@media (hover: hover) and (pointer: fine) {
+    html body.ag2[data-ag2-wand-open]:not(#_):not(#__) #extensionsMenu .list-group-item:hover {
+        background: var(--ag2-accent) !important;
+        color: #fff !important;
+    }
+}
+html body.ag2[data-ag2-wand-open]:not(#_):not(#__) #extensionsMenu .list-group-item:active {
     background: var(--ag2-accent) !important;
     color: #fff !important;
 }
@@ -3184,7 +3374,12 @@ html body.ag2[data-ag2-wand-open]:not(#_):not(#__) #extensionsMenu .list-group-i
     text-align: center;
 }
 
-html body.ag2[data-ag2-wand-open]:not(#_):not(#__) #extensionsMenu .list-group-item:hover :is(.extensionsMenuExtensionButton, .fa-solid, .fa-regular) {
+@media (hover: hover) and (pointer: fine) {
+    html body.ag2[data-ag2-wand-open]:not(#_):not(#__) #extensionsMenu .list-group-item:hover :is(.extensionsMenuExtensionButton, .fa-solid, .fa-regular) {
+        color: #fff;
+    }
+}
+html body.ag2[data-ag2-wand-open]:not(#_):not(#__) #extensionsMenu .list-group-item:active :is(.extensionsMenuExtensionButton, .fa-solid, .fa-regular) {
     color: #fff;
 }
 
@@ -3351,7 +3546,12 @@ html body.ag2:not(#_):not(#__) #ag2-settings .ag2-set-item {
     transition: background-color var(--ag2-dur) ease;
 }
 
-html body.ag2:not(#_):not(#__) #ag2-settings .ag2-set-item:hover {
+@media (hover: hover) and (pointer: fine) {
+    html body.ag2:not(#_):not(#__) #ag2-settings .ag2-set-item:hover {
+        background: var(--ag2-f4);
+    }
+}
+html body.ag2:not(#_):not(#__) #ag2-settings .ag2-set-item:active {
     background: var(--ag2-f4);
 }
 
@@ -3483,7 +3683,13 @@ html body.ag2:not(#_):not(#__) #ag2-settings .ag2-set-close {
     transition: background-color var(--ag2-dur) ease;
 }
 
-html body.ag2:not(#_):not(#__) #ag2-settings .ag2-set-close:hover {
+@media (hover: hover) and (pointer: fine) {
+    html body.ag2:not(#_):not(#__) #ag2-settings .ag2-set-close:hover {
+        background: var(--ag2-f4);
+        color: var(--ag2-l1);
+    }
+}
+html body.ag2:not(#_):not(#__) #ag2-settings .ag2-set-close:active {
     background: var(--ag2-f4);
     color: var(--ag2-l1);
 }
@@ -3711,10 +3917,16 @@ html body.ag2:not(#_):not(#__) #ag2-settings .ag2-sty-th {
 }
 /*ag2-light*/ html body.ag2:where([data-ag2-scheme="light"]):not(#_):not(#__) #ag2-settings .ag2-sty-th { background: rgba(118, 118, 128, 0.1); box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.09); }
 
-html body.ag2:not(#_):not(#__) #ag2-settings .ag2-sty:hover .ag2-sty-th {
+@media (hover: hover) and (pointer: fine) {
+    html body.ag2:not(#_):not(#__) #ag2-settings .ag2-sty:hover .ag2-sty-th {
+        box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.24);
+    }
+    /*ag2-light*/ html body.ag2:where([data-ag2-scheme="light"]):not(#_):not(#__) #ag2-settings .ag2-sty:hover .ag2-sty-th { box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.12); }
+}
+html body.ag2:not(#_):not(#__) #ag2-settings .ag2-sty:active .ag2-sty-th {
     box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.24);
 }
-/*ag2-light*/ html body.ag2:where([data-ag2-scheme="light"]):not(#_):not(#__) #ag2-settings .ag2-sty:hover .ag2-sty-th { box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.12); }
+/*ag2-light*/ html body.ag2:where([data-ag2-scheme="light"]):not(#_):not(#__) #ag2-settings .ag2-sty:active .ag2-sty-th { box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.12); }
 
 html body.ag2:not(#_):not(#__) #ag2-settings .ag2-sty[aria-checked="true"] .ag2-sty-th {
     box-shadow: 0 0 0 2px var(--ag2-accent), inset 0 0 0 0.5px rgba(255, 255, 255, 0.1);
@@ -3885,7 +4097,12 @@ html body.ag2:not(#_):not(#__) #ag2-settings .ag2-set-btn {
     cursor: pointer;
 }
 
-html body.ag2:not(#_):not(#__) #ag2-settings .ag2-set-btn:hover {
+@media (hover: hover) and (pointer: fine) {
+    html body.ag2:not(#_):not(#__) #ag2-settings .ag2-set-btn:hover {
+        background: var(--ag2-f2);
+    }
+}
+html body.ag2:not(#_):not(#__) #ag2-settings .ag2-set-btn:active {
     background: var(--ag2-f2);
 }
 
@@ -4457,7 +4674,12 @@ html body.ag2:not(#_):not(#__) #ag2-settings .ag2-set-close:focus-visible {
         cursor: pointer;
     }
 
-    html body.ag2.ag2:not(#_):not(#__) :is(#rm_api_block, #left-nav-panel, #AdvancedFormatting, #WorldInfo, #PersonaManagement, #Backgrounds, #user-settings-block, #rm_extensions_block) .inline-drawer-header:hover {
+    @media (hover: hover) and (pointer: fine) {
+        html body.ag2.ag2:not(#_):not(#__) :is(#rm_api_block, #left-nav-panel, #AdvancedFormatting, #WorldInfo, #PersonaManagement, #Backgrounds, #user-settings-block, #rm_extensions_block) .inline-drawer-header:hover {
+            background: var(--ag2-f5) !important;
+        }
+    }
+    html body.ag2.ag2:not(#_):not(#__) :is(#rm_api_block, #left-nav-panel, #AdvancedFormatting, #WorldInfo, #PersonaManagement, #Backgrounds, #user-settings-block, #rm_extensions_block) .inline-drawer-header:active {
         background: var(--ag2-f5) !important;
     }
 
@@ -4515,7 +4737,13 @@ html body.ag2:not(#_):not(#__) #ag2-settings .ag2-set-close:focus-visible {
         font-size: 14px !important;
     }
 
-    html body.ag2.ag2:not(#_):not(#__) :is(#rm_api_block, #left-nav-panel, #AdvancedFormatting, #WorldInfo, #PersonaManagement, #Backgrounds, #user-settings-block, #rm_extensions_block) :is(.menu_button, .menu_button_icon):not(.disabled):not([disabled]):hover {
+    @media (hover: hover) and (pointer: fine) {
+        html body.ag2.ag2:not(#_):not(#__) :is(#rm_api_block, #left-nav-panel, #AdvancedFormatting, #WorldInfo, #PersonaManagement, #Backgrounds, #user-settings-block, #rm_extensions_block) :is(.menu_button, .menu_button_icon):not(.disabled):not([disabled]):hover {
+            background-color: var(--ag2-f2) !important;
+            color: var(--ag2-l1) !important;
+        }
+    }
+    html body.ag2.ag2:not(#_):not(#__) :is(#rm_api_block, #left-nav-panel, #AdvancedFormatting, #WorldInfo, #PersonaManagement, #Backgrounds, #user-settings-block, #rm_extensions_block) :is(.menu_button, .menu_button_icon):not(.disabled):not([disabled]):active {
         background-color: var(--ag2-f2) !important;
         color: var(--ag2-l1) !important;
     }
@@ -4607,7 +4835,13 @@ html body.ag2:not(#_):not(#__) #ag2-settings .ag2-anchor {
     transition: background-color var(--ag2-dur) ease, color var(--ag2-dur) ease;
 }
 
-html body.ag2:not(#_):not(#__) #ag2-settings .ag2-anchor:hover {
+@media (hover: hover) and (pointer: fine) {
+    html body.ag2:not(#_):not(#__) #ag2-settings .ag2-anchor:hover {
+        background: var(--ag2-f3);
+        color: var(--ag2-l1);
+    }
+}
+html body.ag2:not(#_):not(#__) #ag2-settings .ag2-anchor:active {
     background: var(--ag2-f3);
     color: var(--ag2-l1);
 }
@@ -4655,8 +4889,15 @@ html body.ag2:not(#_):not(#__) #ag2-settings .ag2-res {
     cursor: pointer;
 }
 
-html body.ag2:not(#_):not(#__) #ag2-settings .ag2-res:hover,
 html body.ag2:not(#_):not(#__) #ag2-settings .ag2-res.ag2-sel {
+    background: var(--ag2-f4);
+}
+@media (hover: hover) and (pointer: fine) {
+    html body.ag2:not(#_):not(#__) #ag2-settings .ag2-res:hover {
+        background: var(--ag2-f4);
+    }
+}
+html body.ag2:not(#_):not(#__) #ag2-settings .ag2-res:active {
     background: var(--ag2-f4);
 }
 
@@ -5327,7 +5568,12 @@ html body.ag2.reduced-motion:not(#_):not(#__):not(#___) .ag2-hit {
         gap: 10px;
     }
 
-    html body.ag2.ag2:not(#_):not(#__) #PersonaManagement #user_avatar_block .avatar-container:hover {
+    @media (hover: hover) and (pointer: fine) {
+        html body.ag2.ag2:not(#_):not(#__) #PersonaManagement #user_avatar_block .avatar-container:hover {
+            background: var(--ag2-f5);
+        }
+    }
+    html body.ag2.ag2:not(#_):not(#__) #PersonaManagement #user_avatar_block .avatar-container:active {
         background: var(--ag2-f5);
     }
 
@@ -5454,7 +5700,13 @@ html body.ag2.reduced-motion:not(#_):not(#__):not(#___) .ag2-hit {
         min-width: 76px;
     }
 
-    html body.ag2.ag2:not(#_):not(#__) :is(#rm_api_block, #left-nav-panel, #AdvancedFormatting, #WorldInfo, #PersonaManagement, #Backgrounds, #user-settings-block, #rm_extensions_block) .paginationjs-pages ul li:not(.disabled) a:hover {
+    @media (hover: hover) and (pointer: fine) {
+        html body.ag2.ag2:not(#_):not(#__) :is(#rm_api_block, #left-nav-panel, #AdvancedFormatting, #WorldInfo, #PersonaManagement, #Backgrounds, #user-settings-block, #rm_extensions_block) .paginationjs-pages ul li:not(.disabled) a:hover {
+            background: var(--ag2-f3);
+            color: var(--ag2-l1) !important;
+        }
+    }
+    html body.ag2.ag2:not(#_):not(#__) :is(#rm_api_block, #left-nav-panel, #AdvancedFormatting, #WorldInfo, #PersonaManagement, #Backgrounds, #user-settings-block, #rm_extensions_block) .paginationjs-pages ul li:not(.disabled) a:active {
         background: var(--ag2-f3);
         color: var(--ag2-l1) !important;
     }
@@ -5475,7 +5727,12 @@ html body.ag2.reduced-motion:not(#_):not(#__):not(#___) .ag2-hit {
         background: var(--ag2-sep) !important;
     }
 
-    html body.ag2.ag2:not(#_):not(#__) #left-nav-panel #completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt:hover {
+    @media (hover: hover) and (pointer: fine) {
+        html body.ag2.ag2:not(#_):not(#__) #left-nav-panel #completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt:hover {
+            background: var(--ag2-f5);
+        }
+    }
+    html body.ag2.ag2:not(#_):not(#__) #left-nav-panel #completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt:active {
         background: var(--ag2-f5);
     }
 
@@ -6563,7 +6820,13 @@ html body.ag2[data-ag2-insp-open] :is(#sheld, #ag2-title, #ag2-tools, #ag2-welco
         transition: background-color var(--ag2-dur) ease, color var(--ag2-dur) ease;
     }
 
-    html body.ag2 #right-nav-panel .ag2-insp-ib:hover {
+    @media (hover: hover) and (pointer: fine) {
+        html body.ag2 #right-nav-panel .ag2-insp-ib:hover {
+            background: var(--ag2-f4);
+            color: var(--ag2-l1);
+        }
+    }
+    html body.ag2 #right-nav-panel .ag2-insp-ib:active {
         background: var(--ag2-f4);
         color: var(--ag2-l1);
     }
@@ -6741,7 +7004,13 @@ html body.ag2[data-ag2-insp-open] :is(#sheld, #ag2-title, #ag2-tools, #ag2-welco
         font-weight: 590;
     }
 
-    html body.ag2 #right-nav-panel .ag2-insp-x.ag2-insp-addtag:hover {
+    @media (hover: hover) and (pointer: fine) {
+        html body.ag2 #right-nav-panel .ag2-insp-x.ag2-insp-addtag:hover {
+            background: rgba(255, 255, 255, 0.2);
+            color: #fff;
+        }
+    }
+    html body.ag2 #right-nav-panel .ag2-insp-x.ag2-insp-addtag:active {
         background: rgba(255, 255, 255, 0.2);
         color: #fff;
     }
@@ -6796,7 +7065,12 @@ html body.ag2[data-ag2-insp-open] :is(#sheld, #ag2-title, #ag2-tools, #ag2-welco
         transition: background-color var(--ag2-dur) ease;
     }
 
-    html body.ag2 #right-nav-panel .ag2-insp-actions > button:hover {
+    @media (hover: hover) and (pointer: fine) {
+        html body.ag2 #right-nav-panel .ag2-insp-actions > button:hover {
+            background: var(--ag2-f2);
+        }
+    }
+    html body.ag2 #right-nav-panel .ag2-insp-actions > button:active {
         background: var(--ag2-f2);
     }
 
@@ -6852,7 +7126,12 @@ html body.ag2[data-ag2-insp-open] :is(#sheld, #ag2-title, #ag2-tools, #ag2-welco
         white-space: nowrap;
     }
 
-    html body.ag2 #right-nav-panel .ag2-insp-link:hover {
+    @media (hover: hover) and (pointer: fine) {
+        html body.ag2 #right-nav-panel .ag2-insp-link:hover {
+            color: var(--ag2-accent-hover);
+        }
+    }
+    html body.ag2 #right-nav-panel .ag2-insp-link:active {
         color: var(--ag2-accent-hover);
     }
 
@@ -7042,7 +7321,13 @@ html body.ag2[data-ag2-insp-open] :is(#sheld, #ag2-title, #ag2-tools, #ag2-welco
         font-size: 13px !important;
     }
 
-    html body.ag2[data-ag2-insp-open]:not(#_):not(#__) #right-nav-panel #spoiler_free_desc > .inline-drawer-header .menu_button:hover {
+    @media (hover: hover) and (pointer: fine) {
+        html body.ag2[data-ag2-insp-open]:not(#_):not(#__) #right-nav-panel #spoiler_free_desc > .inline-drawer-header .menu_button:hover {
+            background: var(--ag2-f2) !important;
+            color: var(--ag2-l1) !important;
+        }
+    }
+    html body.ag2[data-ag2-insp-open]:not(#_):not(#__) #right-nav-panel #spoiler_free_desc > .inline-drawer-header .menu_button:active {
         background: var(--ag2-f2) !important;
         color: var(--ag2-l1) !important;
     }
@@ -7113,7 +7398,12 @@ html body.ag2[data-ag2-insp-open] :is(#sheld, #ag2-title, #ag2-tools, #ag2-welco
         box-shadow: 0 -0.5px 0 var(--ag2-sep);
     }
 
-    html body.ag2 #right-nav-panel button:is(.ag2-insp-row, .ag2-insp-kv):hover {
+    @media (hover: hover) and (pointer: fine) {
+        html body.ag2 #right-nav-panel button:is(.ag2-insp-row, .ag2-insp-kv):hover {
+            background: var(--ag2-f4);
+        }
+    }
+    html body.ag2 #right-nav-panel button:is(.ag2-insp-row, .ag2-insp-kv):active {
         background: var(--ag2-f4);
     }
 
@@ -7231,7 +7521,7 @@ html body.ag2[data-ag2-insp-open] :is(#sheld, #ag2-title, #ag2-tools, #ag2-welco
         animation: ag2-float-in 180ms var(--ag2-ease-sheet);
     }
 
-    html body.ag2.no-blur:not(#_):not(#__) :is(#floatingPrompt, #cfgConfig, #logprobsViewer) {
+    html body.ag2:is(.no-blur, [data-ag2-solid]):not(#_):not(#__) :is(#floatingPrompt, #cfgConfig, #logprobsViewer) {
         background: var(--ag2-solid-side) !important;
         -webkit-backdrop-filter: none !important;
         backdrop-filter: none !important;
@@ -7335,8 +7625,15 @@ html body.ag2[data-ag2-insp-open] :is(#sheld, #ag2-title, #ag2-tools, #ag2-welco
         transition: background-color var(--ag2-dur) ease, color var(--ag2-dur) ease !important;
     }
 
-    html body.ag2:not(#_):not(#__) :is(#ANClose, #CFGClose, #logprobsViewerClose):hover,
-    html body.ag2:not(#_):not(#__) #movingDivs > .drawer-content .floating_panel_close:hover {
+    @media (hover: hover) and (pointer: fine) {
+        html body.ag2:not(#_):not(#__) :is(#ANClose, #CFGClose, #logprobsViewerClose):hover,
+        html body.ag2:not(#_):not(#__) #movingDivs > .drawer-content .floating_panel_close:hover {
+            background: var(--ag2-f2) !important;
+            color: var(--ag2-l1) !important;
+        }
+    }
+    html body.ag2:not(#_):not(#__) :is(#ANClose, #CFGClose, #logprobsViewerClose):active,
+    html body.ag2:not(#_):not(#__) #movingDivs > .drawer-content .floating_panel_close:active {
         background: var(--ag2-f2) !important;
         color: var(--ag2-l1) !important;
     }
@@ -7402,7 +7699,12 @@ html body.ag2[data-ag2-insp-open] :is(#sheld, #ag2-title, #ag2-tools, #ag2-welco
         cursor: pointer;
     }
 
-    html body.ag2:not(#_):not(#__) :is(#movingDivs > .drawer-content, #character_popup, #completion_prompt_manager_popup) .inline-drawer-header:hover {
+    @media (hover: hover) and (pointer: fine) {
+        html body.ag2:not(#_):not(#__) :is(#movingDivs > .drawer-content, #character_popup, #completion_prompt_manager_popup) .inline-drawer-header:hover {
+            background: var(--ag2-f5) !important;
+        }
+    }
+    html body.ag2:not(#_):not(#__) :is(#movingDivs > .drawer-content, #character_popup, #completion_prompt_manager_popup) .inline-drawer-header:active {
         background: var(--ag2-f5) !important;
     }
 
@@ -7680,7 +7982,13 @@ html body.ag2[data-ag2-insp-open] :is(#sheld, #ag2-title, #ag2-tools, #ag2-welco
         transition: background-color var(--ag2-dur) ease !important;
     }
 
-    html body.ag2:not(#_):not(#__) :is(#movingDivs > .drawer-content, #character_popup, #completion_prompt_manager_popup) :is(.menu_button, .menu_button_icon):hover {
+    @media (hover: hover) and (pointer: fine) {
+        html body.ag2:not(#_):not(#__) :is(#movingDivs > .drawer-content, #character_popup, #completion_prompt_manager_popup) :is(.menu_button, .menu_button_icon):hover {
+            background-color: var(--ag2-f2) !important;
+            color: var(--ag2-l1) !important;
+        }
+    }
+    html body.ag2:not(#_):not(#__) :is(#movingDivs > .drawer-content, #character_popup, #completion_prompt_manager_popup) :is(.menu_button, .menu_button_icon):active {
         background-color: var(--ag2-f2) !important;
         color: var(--ag2-l1) !important;
     }
@@ -7976,7 +8284,17 @@ html body.ag2[data-ag2-insp-open] :is(#sheld, #ag2-title, #ag2-tools, #ag2-welco
         font-size: 12.5px;
     }
 
-    html body.ag2:not(#_):not(#__) #logprobsViewer :is(.logprobs_top_candidate, .logprobs_output_token):is(:hover, .selected) {
+    html body.ag2:not(#_):not(#__) #logprobsViewer :is(.logprobs_top_candidate, .logprobs_output_token).selected {
+        background: var(--ag2-accent-soft);
+        color: var(--ag2-accent-hover);
+    }
+    @media (hover: hover) and (pointer: fine) {
+        html body.ag2:not(#_):not(#__) #logprobsViewer :is(.logprobs_top_candidate, .logprobs_output_token):hover {
+            background: var(--ag2-accent-soft);
+            color: var(--ag2-accent-hover);
+        }
+    }
+    html body.ag2:not(#_):not(#__) #logprobsViewer :is(.logprobs_top_candidate, .logprobs_output_token):active {
         background: var(--ag2-accent-soft);
         color: var(--ag2-accent-hover);
     }
@@ -8145,7 +8463,13 @@ html body.ag2[data-ag2-insp-open] :is(#sheld, #ag2-title, #ag2-tools, #ag2-welco
         box-shadow: none !important;
     }
 
-    html body.ag2[data-ag2-insp-open]:not(#_):not(#__) #right-nav-panel #GroupFavDelOkBack > .menu_button:hover {
+    @media (hover: hover) and (pointer: fine) {
+        html body.ag2[data-ag2-insp-open]:not(#_):not(#__) #right-nav-panel #GroupFavDelOkBack > .menu_button:hover {
+            background: var(--ag2-f1) !important;
+            color: var(--ag2-l1) !important;
+        }
+    }
+    html body.ag2[data-ag2-insp-open]:not(#_):not(#__) #right-nav-panel #GroupFavDelOkBack > .menu_button:active {
         background: var(--ag2-f1) !important;
         color: var(--ag2-l1) !important;
     }
@@ -8264,7 +8588,12 @@ html body.ag2[data-ag2-insp-open] :is(#sheld, #ag2-title, #ag2-tools, #ag2-welco
         background: none !important;
     }
 
-    html body.ag2[data-ag2-insp-open]:not(#_):not(#__) #right-nav-panel :is(#rm_group_members, #rm_group_add_members) .group_member:hover {
+    @media (hover: hover) and (pointer: fine) {
+        html body.ag2[data-ag2-insp-open]:not(#_):not(#__) #right-nav-panel :is(#rm_group_members, #rm_group_add_members) .group_member:hover {
+            background: var(--ag2-f4) !important;
+        }
+    }
+    html body.ag2[data-ag2-insp-open]:not(#_):not(#__) #right-nav-panel :is(#rm_group_members, #rm_group_add_members) .group_member:active {
         background: var(--ag2-f4) !important;
     }
 
@@ -8317,7 +8646,12 @@ html body.ag2[data-ag2-insp-open] :is(#sheld, #ag2-title, #ag2-tools, #ag2-welco
         opacity: 1;
     }
 
-    html body.ag2[data-ag2-insp-open]:not(#_):not(#__) #right-nav-panel :is(#rm_group_members, #rm_group_add_members) .group_member_icon .right_menu_button:hover {
+    @media (hover: hover) and (pointer: fine) {
+        html body.ag2[data-ag2-insp-open]:not(#_):not(#__) #right-nav-panel :is(#rm_group_members, #rm_group_add_members) .group_member_icon .right_menu_button:hover {
+            color: var(--ag2-l1);
+        }
+    }
+    html body.ag2[data-ag2-insp-open]:not(#_):not(#__) #right-nav-panel :is(#rm_group_members, #rm_group_add_members) .group_member_icon .right_menu_button:active {
         color: var(--ag2-l1);
     }
 
@@ -8647,7 +8981,7 @@ html body.ag2:not(#_):not(#__) dialog.popup {
     font: var(--ag2-fs-body) / 1.5 var(--ag2-font);
 }
 
-html body.ag2.no-blur:not(#_):not(#__) dialog.popup {
+html body.ag2:is(.no-blur, [data-ag2-solid]):not(#_):not(#__) dialog.popup {
     background: var(--ag2-solid-window) !important;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
@@ -8684,8 +9018,17 @@ html body.ag2:not(#_):not(#__) dialog.popup .avatars_inline .avatar {
     transition: box-shadow var(--ag2-dur) ease;
 }
 
-html body.ag2:not(#_):not(#__) dialog.popup .persona-list .avatar.is_active,
-html body.ag2:not(#_):not(#__) dialog.popup .persona-list .avatar:hover {
+html body.ag2:not(#_):not(#__) dialog.popup .persona-list .avatar.is_active {
+    outline: none !important;
+    box-shadow: inset 0 0 0 2px var(--ag2-accent) !important;
+}
+@media (hover: hover) and (pointer: fine) {
+    html body.ag2:not(#_):not(#__) dialog.popup .persona-list .avatar:hover {
+        outline: none !important;
+        box-shadow: inset 0 0 0 2px var(--ag2-accent) !important;
+    }
+}
+html body.ag2:not(#_):not(#__) dialog.popup .persona-list .avatar:active {
     outline: none !important;
     box-shadow: inset 0 0 0 2px var(--ag2-accent) !important;
 }
@@ -8730,7 +9073,12 @@ html body.ag2:not(#_):not(#__) dialog.popup .popup-controls .menu_button {
     transition: background-color var(--ag2-dur) ease, filter var(--ag2-dur) ease;
 }
 
-html body.ag2:not(#_):not(#__) dialog.popup .popup-controls .menu_button:hover {
+@media (hover: hover) and (pointer: fine) {
+    html body.ag2:not(#_):not(#__) dialog.popup .popup-controls .menu_button:hover {
+        background: var(--ag2-f1) !important;
+    }
+}
+html body.ag2:not(#_):not(#__) dialog.popup .popup-controls .menu_button:active {
     background: var(--ag2-f1) !important;
 }
 
@@ -8739,7 +9087,12 @@ html body.ag2:not(#_):not(#__) dialog.popup .popup-controls .popup-button-ok {
     color: #fff !important;
 }
 
-html body.ag2:not(#_):not(#__) dialog.popup .popup-controls .popup-button-ok:hover {
+@media (hover: hover) and (pointer: fine) {
+    html body.ag2:not(#_):not(#__) dialog.popup .popup-controls .popup-button-ok:hover {
+        background: var(--ag2-accent-hover) !important;
+    }
+}
+html body.ag2:not(#_):not(#__) dialog.popup .popup-controls .popup-button-ok:active {
     background: var(--ag2-accent-hover) !important;
 }
 
@@ -8760,7 +9113,13 @@ html body.ag2:not(#_):not(#__) dialog.popup .popup-button-close {
     transition: background-color var(--ag2-dur) ease, color var(--ag2-dur) ease;
 }
 
-html body.ag2:not(#_):not(#__) dialog.popup .popup-button-close:hover {
+@media (hover: hover) and (pointer: fine) {
+    html body.ag2:not(#_):not(#__) dialog.popup .popup-button-close:hover {
+        background: var(--ag2-f2);
+        color: var(--ag2-l1);
+    }
+}
+html body.ag2:not(#_):not(#__) dialog.popup .popup-button-close:active {
     background: var(--ag2-f2);
     color: var(--ag2-l1);
 }
@@ -8819,7 +9178,7 @@ html body.ag2:not(#_):not(#__) #dialogue_popup {
     font: var(--ag2-fs-body) / 1.5 var(--ag2-font);
 }
 
-html body.ag2.no-blur:not(#_):not(#__) #dialogue_popup {
+html body.ag2:is(.no-blur, [data-ag2-solid]):not(#_):not(#__) #dialogue_popup {
     background: var(--ag2-solid-window) !important;
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
@@ -8871,7 +9230,12 @@ html body.ag2:not(#_):not(#__) #dialogue_popup #dialogue_popup_controls .menu_bu
     white-space: nowrap;
 }
 
-html body.ag2:not(#_):not(#__) #dialogue_popup #dialogue_popup_controls .menu_button:hover {
+@media (hover: hover) and (pointer: fine) {
+    html body.ag2:not(#_):not(#__) #dialogue_popup #dialogue_popup_controls .menu_button:hover {
+        background: var(--ag2-f1) !important;
+    }
+}
+html body.ag2:not(#_):not(#__) #dialogue_popup #dialogue_popup_controls .menu_button:active {
     background: var(--ag2-f1) !important;
 }
 
@@ -8880,7 +9244,12 @@ html body.ag2:not(#_):not(#__) #dialogue_popup #dialogue_popup_controls .menu_bu
     color: #fff !important;
 }
 
-html body.ag2:not(#_):not(#__) #dialogue_popup #dialogue_popup_controls .menu_button#dialogue_popup_ok:hover {
+@media (hover: hover) and (pointer: fine) {
+    html body.ag2:not(#_):not(#__) #dialogue_popup #dialogue_popup_controls .menu_button#dialogue_popup_ok:hover {
+        background: var(--ag2-accent-hover) !important;
+    }
+}
+html body.ag2:not(#_):not(#__) #dialogue_popup #dialogue_popup_controls .menu_button#dialogue_popup_ok:active {
     background: var(--ag2-accent-hover) !important;
 }
 
@@ -8909,7 +9278,7 @@ html body.ag2:not(#_):not(#__) #character_popup {
     transform: translateY(-50%);
 }
 
-html body.ag2.no-blur:not(#_):not(#__) #character_popup {
+html body.ag2:is(.no-blur, [data-ag2-solid]):not(#_):not(#__) #character_popup {
     background: var(--ag2-solid-window) !important;
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
@@ -8950,7 +9319,13 @@ html body.ag2:not(#_):not(#__) #character_popup #character_cross {
     transition: background-color var(--ag2-dur) ease, color var(--ag2-dur) ease;
 }
 
-html body.ag2:not(#_):not(#__) #character_popup #character_cross:hover {
+@media (hover: hover) and (pointer: fine) {
+    html body.ag2:not(#_):not(#__) #character_popup #character_cross:hover {
+        background: var(--ag2-f2);
+        color: var(--ag2-l1);
+    }
+}
+html body.ag2:not(#_):not(#__) #character_popup #character_cross:active {
     background: var(--ag2-f2);
     color: var(--ag2-l1);
 }
@@ -8987,7 +9362,14 @@ html body.ag2:not(#_):not(#__) #character_popup i.editor_maximize {
     opacity: 0.85;
 }
 
-html body.ag2:not(#_):not(#__) #character_popup i.editor_maximize:hover {
+@media (hover: hover) and (pointer: fine) {
+    html body.ag2:not(#_):not(#__) #character_popup i.editor_maximize:hover {
+        background: var(--ag2-f3);
+        color: var(--ag2-l1) !important;
+        opacity: 1;
+    }
+}
+html body.ag2:not(#_):not(#__) #character_popup i.editor_maximize:active {
     background: var(--ag2-f3);
     color: var(--ag2-l1) !important;
     opacity: 1;
@@ -9130,7 +9512,12 @@ html body.ag2:not(#_):not(#__) #character_popup #character_popup_ok {
     text-align: center;
 }
 
-html body.ag2:not(#_):not(#__) #character_popup #character_popup_ok:hover {
+@media (hover: hover) and (pointer: fine) {
+    html body.ag2:not(#_):not(#__) #character_popup #character_popup_ok:hover {
+        background: var(--ag2-accent-hover) !important;
+    }
+}
+html body.ag2:not(#_):not(#__) #character_popup #character_popup_ok:active {
     background: var(--ag2-accent-hover) !important;
 }
 
@@ -9162,7 +9549,7 @@ html body.ag2:not(#_):not(#__) #completion_prompt_manager_popup {
     font: var(--ag2-fs-body) / 1.5 var(--ag2-font);
 }
 
-html body.ag2.no-blur:not(#_):not(#__) #completion_prompt_manager_popup {
+html body.ag2:is(.no-blur, [data-ag2-solid]):not(#_):not(#__) #completion_prompt_manager_popup {
     background: var(--ag2-solid-window) !important;
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
@@ -9240,7 +9627,12 @@ html body.ag2:not(#_):not(#__) #completion_prompt_manager_popup #completion_prom
     color: #fff !important;
 }
 
-html body.ag2:not(#_):not(#__) #completion_prompt_manager_popup #completion_prompt_manager_popup_entry_form_save:hover {
+@media (hover: hover) and (pointer: fine) {
+    html body.ag2:not(#_):not(#__) #completion_prompt_manager_popup #completion_prompt_manager_popup_entry_form_save:hover {
+        background-color: var(--ag2-accent-hover) !important;
+    }
+}
+html body.ag2:not(#_):not(#__) #completion_prompt_manager_popup #completion_prompt_manager_popup_entry_form_save:active {
     background-color: var(--ag2-accent-hover) !important;
 }
 
@@ -9372,7 +9764,7 @@ html body.ag2:not(#_):not(#__) #select_chat_popup {
     font: var(--ag2-fs-body) / 1.5 var(--ag2-font);
 }
 
-html body.ag2.no-blur:not(#_):not(#__) #select_chat_popup {
+html body.ag2:is(.no-blur, [data-ag2-solid]):not(#_):not(#__) #select_chat_popup {
     background: var(--ag2-solid-window) !important;
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
@@ -9407,7 +9799,13 @@ html body.ag2:not(#_):not(#__) #select_chat_popup #select_chat_cross {
     transition: background-color var(--ag2-dur) ease, color var(--ag2-dur) ease;
 }
 
-html body.ag2:not(#_):not(#__) #select_chat_popup #select_chat_cross:hover {
+@media (hover: hover) and (pointer: fine) {
+    html body.ag2:not(#_):not(#__) #select_chat_popup #select_chat_cross:hover {
+        background: var(--ag2-f2);
+        color: var(--ag2-l1);
+    }
+}
+html body.ag2:not(#_):not(#__) #select_chat_popup #select_chat_cross:active {
     background: var(--ag2-f2);
     color: var(--ag2-l1);
 }
@@ -9430,7 +9828,12 @@ html body.ag2:not(#_):not(#__) #select_chat_popup .select_chat_block {
     background: var(--ag2-f5);
 }
 
-html body.ag2:not(#_):not(#__) #select_chat_popup .select_chat_block:hover {
+@media (hover: hover) and (pointer: fine) {
+    html body.ag2:not(#_):not(#__) #select_chat_popup .select_chat_block:hover {
+        background: var(--ag2-f3) !important;
+    }
+}
+html body.ag2:not(#_):not(#__) #select_chat_popup .select_chat_block:active {
     background: var(--ag2-f3) !important;
 }
 
@@ -9455,16 +9858,18 @@ html body.ag2:not(#_):not(#__) #toast-container > div {
     font-size: var(--ag2-fs-sub);
 }
 
-html body.ag2.no-blur:not(#_):not(#__) #toast-container > div {
+html body.ag2:is(.no-blur, [data-ag2-solid]):not(#_):not(#__) #toast-container > div {
     background-color: rgb(44, 44, 51);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
 }
-/*ag2-light*/ html body.ag2:where([data-ag2-scheme="light"]).no-blur:not(#_):not(#__) #toast-container > div { background-color: rgb(250, 250, 252); }
+/*ag2-light*/ html body.ag2:where([data-ag2-scheme="light"]):is(.no-blur, [data-ag2-solid]):not(#_):not(#__) #toast-container > div { background-color: rgb(250, 250, 252); }
 
-html body.ag2:not(#_):not(#__) #toast-container > div:hover {
-    box-shadow: var(--ag2-rim), var(--ag2-sh3);
-    opacity: 1;
+@media (hover: hover) and (pointer: fine) {
+    html body.ag2:not(#_):not(#__) #toast-container > div:hover {
+        box-shadow: var(--ag2-rim), var(--ag2-sh3);
+        opacity: 1;
+    }
 }
 
 html body.ag2:not(#_):not(#__) #toast-container .toast-title {
@@ -9509,10 +9914,10 @@ html body.ag2:not(#_):not(#__) #toast-container > :is(.toast-success, .toast-err
     background-color: var(--ag2-mat-menu);
 }
 
-html body.ag2.no-blur:not(#_):not(#__) #toast-container > :is(.toast-success, .toast-error, .toast-info, .toast-warning) {
+html body.ag2:is(.no-blur, [data-ag2-solid]):not(#_):not(#__) #toast-container > :is(.toast-success, .toast-error, .toast-info, .toast-warning) {
     background-color: rgb(44, 44, 51);
 }
-/*ag2-light*/ html body.ag2:where([data-ag2-scheme="light"]).no-blur:not(#_):not(#__) #toast-container > :is(.toast-success, .toast-error, .toast-info, .toast-warning) { background-color: rgb(250, 250, 252); }
+/*ag2-light*/ html body.ag2:where([data-ag2-scheme="light"]):is(.no-blur, [data-ag2-solid]):not(#_):not(#__) #toast-container > :is(.toast-success, .toast-error, .toast-info, .toast-warning) { background-color: rgb(250, 250, 252); }
 
 /* light: toastr's status glyphs are white; the same four in their system colour */
 html body.ag2[data-ag2-scheme="light"]:not(#_):not(#__) #toast-container > .toast-success { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%2334c759' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='m9 12 2 2 4-4'/%3E%3C/svg%3E") !important; }
@@ -9571,7 +9976,7 @@ html body.ag2:not(#_):not(#__) #movingDivs > .drawer-content:not(#floatingPrompt
     html body.ag2:where([data-ag2-scheme="light"]).ag2-phone:not(#_):not(#__) #select_chat_popup,
     html body.ag2:where([data-ag2-scheme="light"]).ag2-phone:not(#_):not(#__) #completion_prompt_manager_popup { background: rgba(250, 250, 252, 0.96) !important; }
 
-    html body.ag2.ag2-phone.no-blur:not(#_):not(#__) :is(#character_popup, #completion_prompt_manager_popup, #floatingPrompt, #cfgConfig, #logprobsViewer) {
+    html body.ag2.ag2-phone:is(.no-blur, [data-ag2-solid]):not(#_):not(#__) :is(#character_popup, #completion_prompt_manager_popup, #floatingPrompt, #cfgConfig, #logprobsViewer) {
         background: var(--ag2-solid-window) !important;
     }
 
@@ -9936,6 +10341,20 @@ html body.ag2:not(#_):not(#__) #movingDivs > .drawer-content:not(#floatingPrompt
         font-size: 15px;
     }
 
+    /* press on touch: a grey cell highlight, as iOS menus do (the accent fill is the
+       desktop hover look) */
+    html body.ag2.ag2-phone:not(#_):not(#__) :is(#ag2-shell, #ag2-layer) .ag2-menu-item:active:not(:disabled) {
+        background: var(--ag2-f3);
+        color: var(--ag2-l1);
+    }
+    html body.ag2.ag2-phone:not(#_):not(#__) :is(#ag2-shell, #ag2-layer) .ag2-menu-item:active:not(:disabled) .ag2-i {
+        color: var(--ag2-l2);
+    }
+    html body.ag2.ag2-phone:not(#_):not(#__) :is(#ag2-shell, #ag2-layer) .ag2-menu-item.ag2-danger:active,
+    html body.ag2.ag2-phone:not(#_):not(#__) :is(#ag2-shell, #ag2-layer) .ag2-menu-item.ag2-danger:active .ag2-i {
+        color: var(--ag2-red);
+    }
+
     /* composer: full width minus 10px gutters, above the home indicator / keyboard */
     html body.ag2.ag2-phone:not(#_):not(#__) #form_sheld {
         width: min(calc(100% - 20px - var(--ag2-safe-l) - var(--ag2-safe-r)), calc(var(--ag2-read-width) + 40px)) !important;
@@ -10264,7 +10683,7 @@ html body.ag2:not(#_):not(#__) #movingDivs > .drawer-content:not(#floatingPrompt
     }
     /*ag2-light*/ html body.ag2:where([data-ag2-scheme="light"]).ag2-phone:not(#_):not(#__) #ag2-settings.ag2-set-phone { background: rgba(250, 250, 252, 0.94); }
 
-    html body.ag2.ag2-phone.no-blur:not(#_):not(#__) #ag2-settings.ag2-set-phone {
+    html body.ag2.ag2-phone:is(.no-blur, [data-ag2-solid]):not(#_):not(#__) #ag2-settings.ag2-set-phone {
         background: var(--ag2-solid-window);
     }
 
@@ -13847,6 +14266,7 @@ html body.ag2:not(#_):not(#__) .extensions_url_block {
    Layout containment keeps the root exactly one viewport tall. */
 html:has(> body.ag2:not(#_):not(#__)) {
     contain: layout;
+    overscroll-behavior-y: none; /* vertical only: horizontal back/forward swipes stay */
 }
 
 /* R3a task 1: phone ⋯/× glyph swap animation (§5.9). */
@@ -14027,10 +14447,12 @@ html body.ag2 #user-settings-block #customCSS:focus {
     html body.ag2:not(#_):not(#__) :is(#ag2-settings, .drawer-content, #character_popup, dialog.popup) select:not([multiple]):not([size]):not(.select2-hidden-accessible) option:checked {
         background: var(--ag2-f2);
     }
-    html body.ag2:not(#_):not(#__) :is(#ag2-settings, .drawer-content, #character_popup, dialog.popup) select:not([multiple]):not([size]):not(.select2-hidden-accessible) option:is(:hover, :focus-visible) {
-        background: var(--ag2-accent);
-        color: #fff;
-        outline: 0;
+    @media (hover: hover) and (pointer: fine) {
+        html body.ag2:not(#_):not(#__) :is(#ag2-settings, .drawer-content, #character_popup, dialog.popup) select:not([multiple]):not([size]):not(.select2-hidden-accessible) option:is(:hover, :focus-visible) {
+            background: var(--ag2-accent);
+            color: #fff;
+            outline: 0;
+        }
     }
 }
 
@@ -14404,7 +14826,10 @@ html body.ag2:not(#_):not(#__):not(#_tools) :is(#floatingPrompt, #cfgConfig) .in
    小白X (LittleWhiteBox) hard-codes its settings for a dark page (#e9e9e9 / #dbdbdb text,
    #303030 rules, dark status chips). Only its colours are adjusted, under 浅色. */
 html body.ag2[data-ag2-scheme="light"] .littlewhitebox .menu-tab { border-bottom-color: var(--ag2-sep); color: var(--ag2-l3); }
-html body.ag2[data-ag2-scheme="light"] .littlewhitebox .menu-tab:hover { color: var(--ag2-l1); }
+@media (hover: hover) and (pointer: fine) {
+    html body.ag2[data-ag2-scheme="light"] .littlewhitebox .menu-tab:hover { color: var(--ag2-l1); }
+}
+html body.ag2[data-ag2-scheme="light"] .littlewhitebox .menu-tab:active { color: var(--ag2-l1); }
 html body.ag2[data-ag2-scheme="light"] .littlewhitebox .menu-tab.active { border-left-color: var(--ag2-accent); color: var(--ag2-l1); }
 html body.ag2[data-ag2-scheme="light"] .littlewhitebox input[type="checkbox"] + label { color: var(--ag2-l2); }
 html body.ag2[data-ag2-scheme="light"] .littlewhitebox input[type="checkbox"]:checked + label { color: var(--ag2-l1); }
