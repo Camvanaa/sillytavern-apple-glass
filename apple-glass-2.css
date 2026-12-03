@@ -377,6 +377,13 @@ html body.ag2[data-ag2-side-collapsed] :is(#sheld, #ag2-title, #ag2-tools, #ag2-
         box-shadow: none !important;
     }
 
+    /* ST's Toggle Panels and some extensions hide the holder as well as the
+       toolbar. Our native settings pages still live inside it. Keep it rendered
+       while the window is open without changing the host's inline display. */
+    html body.ag2[data-ag2-set-open]:not(#_):not(#__) #top-settings-holder {
+        display: flex !important;
+    }
+
     html body.ag2:not(#_):not(#__) #top-settings-holder > .drawer > .drawer-toggle {
         visibility: hidden !important;
         pointer-events: none !important;
