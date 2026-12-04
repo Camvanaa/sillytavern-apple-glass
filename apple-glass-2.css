@@ -707,13 +707,25 @@ html body.ag2 #ag2-shell kbd {
     font: 600 11px/16px var(--ag2-font);
 }
 
+html body.ag2 .ag2-side-tabs {
+    display: flex;
+    align-items: center;
+    flex: none;
+    gap: 6px;
+    margin: 0 12px 8px;
+}
+
+html body.ag2 #ag2-sidebar:not([data-segment="chars"]) .ag2-char-sort {
+    display: none;
+}
+
 /* Segmented control: filled track, raised selected segment, no borders */
 html body.ag2 .ag2-seg {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: 2px;
-    flex: none;
-    margin: 0 12px 8px;
+    flex: 1;
+    min-width: 0;
     padding: 2px;
     border-radius: var(--ag2-r-ctl);
     background: var(--ag2-f3);
@@ -1178,11 +1190,10 @@ html body.ag2 .ag2-cap-sep {
     background: var(--ag2-sep-strong);
 }
 
-/* No chat open: the welcome page owns the stage; the title capsule only keeps
-   its expand button when the sidebar is collapsed. */
-html body.ag2[data-ag2-welcome] #ag2-tools,
+/* No chat open: keep the panel controls, but not the chat-specific actions. */
 html body.ag2[data-ag2-welcome]:not([data-ag2-side-collapsed]) #ag2-title,
-html body.ag2[data-ag2-welcome] #ag2-title .ag2-title-btn {
+html body.ag2[data-ag2-welcome] #ag2-shell #ag2-title .ag2-title-btn,
+html body.ag2[data-ag2-welcome] #ag2-shell #ag2-tools > :is(.ag2-tool, .ag2-cap-sep) {
     display: none;
 }
 
@@ -1190,9 +1201,8 @@ html body.ag2[data-ag2-welcome] #ag2-title {
     padding: 0 6px;
 }
 
-/* The welcome page comes later in #ag2-shell and spans the stage from the top: keep
-   the expand button above it (a collapsed sidebar after a reload had no way back). */
-html body.ag2:not(.ag2-phone)[data-ag2-welcome] #ag2-title {
+/* Welcome is later in the shell and spans the stage: both buttons stay above it. */
+html body.ag2:not(.ag2-phone)[data-ag2-welcome] :is(#ag2-title, #ag2-tools) {
     z-index: 1;
 }
 
@@ -1580,7 +1590,7 @@ html body.ag2.immersive-mode:not(#_):not(#__) #ap-jump-latest {
         grid-template-columns:
             [outer] var(--ag2-mes-ol) [card] var(--ag2-mes-pl)
             [in sw] auto [cnt] auto [swr] auto [btns] auto [gap] minmax(0, 1fr)
-            [model] auto [tok] auto [tim] auto [pr] var(--ag2-mes-pr) [end];
+            [model] auto [floor] auto [tok] auto [tim] auto [pr] var(--ag2-mes-pr) [end];
         grid-template-rows:
             [day] auto [top] var(--ag2-mes-pt) [head] auto [reason] auto [text] auto
             [media] auto [file] auto [bias] auto [acts] auto [bottom] var(--ag2-mes-pb) [end];
@@ -1616,8 +1626,7 @@ html body.ag2.immersive-mode:not(#_):not(#__) #ap-jump-latest {
         display: contents !important;
     }
 
-    html body.ag2:not(#_):not(#__) #chat .mes > .for_checkbox,
-    html body.ag2:not(#_):not(#__) #chat .mes .mesIDDisplay {
+    html body.ag2:not(#_):not(#__) #chat .mes > .for_checkbox {
         display: none !important;
     }
 
@@ -2239,6 +2248,7 @@ html body.ag2.immersive-mode:not(#_):not(#__) #ap-jump-latest {
         transition: opacity var(--ag2-dur) ease;
     }
 
+    html body.ag2:not(#_):not(#__) #chat .mes .mesIDDisplay,
     html body.ag2:not(#_):not(#__) #chat .mes .tokenCounterDisplay,
     html body.ag2:not(#_):not(#__) #chat .mes .mes_timer {
         grid-row: acts;
@@ -2254,6 +2264,10 @@ html body.ag2.immersive-mode:not(#_):not(#__) #ap-jump-latest {
         transition: opacity var(--ag2-dur) ease;
     }
 
+    /* Floor numbers are an independent ST option (no-mesIDDisplay); do not hide
+       them with the optional AI diagnostics or on messages the user sent. */
+    html body.ag2:not(#_):not(#__) #chat .mes .mesIDDisplay { grid-column: floor; }
+    html body.ag2:not(#_):not(#__) #chat .mes .mesIDDisplay:empty { display: none; }
     html body.ag2:not(#_):not(#__) #chat .mes .tokenCounterDisplay { grid-column: tok; }
     html body.ag2:not(#_):not(#__) #chat .mes .mes_timer { grid-column: tim; }
 
@@ -2297,8 +2311,13 @@ html body.ag2.immersive-mode:not(#_):not(#__) #ap-jump-latest {
     }
 
     html body.ag2:not(#_):not(#__) #chat .mes[is_user="true"] :is(.mes_buttons, .mes_edit_buttons) {
-        grid-column: in / pr;
+        /* Use the otherwise empty AI token/time tracks so the actions and floor do not overlap. */
+        grid-column: tok / pr;
         justify-self: end;
+    }
+
+    html body.ag2:not(#_):not(#__) #chat .mes[is_user="true"] .mesIDDisplay {
+        margin-inline-end: 10px !important;
     }
 
     /* edit-mode buttons: ST's menu_button glyphs as compact filled buttons */
@@ -2400,6 +2419,7 @@ html body.ag2.immersive-mode:not(#_):not(#__) #ap-jump-latest {
     }
 
     html body.ag2.documentstyle:not(#_):not(#__) #chat .mes[is_user="true"] :is(.mes_buttons, .mes_edit_buttons) {
+        grid-column: in / floor;
         justify-self: start;
     }
 
@@ -2634,6 +2654,13 @@ html body.ag2.immersive-mode:not(#_):not(#__) #ap-jump-latest {
 
     html body.ag2:not(#_):not(#__):not(#___) #chat .mes.smallSysMes :is(.swipe_left, .swipe_right, .swipes-counter) {
         display: none !important;
+    }
+
+    html body.ag2:not(.no-mesIDDisplay) #chat .mes.smallSysMes > .mesAvatarWrapper { display: contents; }
+    html body.ag2 #chat .mes.smallSysMes > .mesAvatarWrapper > :not(.mesIDDisplay) { display: none !important; }
+    html body.ag2:not(#_):not(#__) #chat .mes.smallSysMes .mesIDDisplay {
+        grid-column: in / pr;
+        justify-self: end;
     }
 
     /* caption: the sender name as a section label (11.5 / 620, l3); also when ag2-cont */
@@ -10521,7 +10548,7 @@ html body.ag2:not(#_):not(#__) #movingDivs > .drawer-content:not(#floatingPrompt
         grid-template-columns:
             [outer] var(--ag2-mes-ol) [card] var(--ag2-mes-pl)
             [in sw] auto [cnt] auto [swr] auto [btns] auto [gap] minmax(0, 1fr)
-            [model] minmax(0, auto) [tok] auto [tim] auto [pr] var(--ag2-mes-pr) [end];
+            [model] minmax(0, auto) [floor] auto [tok] auto [tim] auto [pr] var(--ag2-mes-pr) [end];
     }
 
     /* the buttons keep their 30px: otherwise the row's min-content shrinks them and the
@@ -10729,9 +10756,12 @@ html body.ag2:not(#_):not(#__) #movingDivs > .drawer-content:not(#floatingPrompt
         display: none;
     }
 
+    html body.ag2.ag2-phone:not(#_):not(#__) #ag2-sidebar .ag2-side-tabs {
+        margin: 0 16px 6px;
+    }
+
     html body.ag2.ag2-phone:not(#_):not(#__) #ag2-sidebar .ag2-seg {
         height: 50px;
-        margin: 0 16px 6px;
         padding: 3px;
         border-radius: 12px;
     }

@@ -25,6 +25,11 @@ Apple-style glass themes for [SillyTavern](https://github.com/SillyTavern/SillyT
 
 If the new layout ever gets in your way, open SillyTavern with `?classic` appended to the URL. The shell stays off for that session, so you can switch back to another theme.
 
+## Tips
+
+- Use the sort button beside **角色** to keep the default favorites-first name order or sort by local import time, newest or oldest first. The sidebar remembers your choice on this device.
+- To show message floor numbers, enable SillyTavern’s **Message IDs** (消息楼层) in **设置 → 通用**. This is independent of **外观 → 消息信息**, which controls model, token count, and generation time.
+
 ## Credits
 
 - Icons: [Lucide](https://lucide.dev), ISC License.
