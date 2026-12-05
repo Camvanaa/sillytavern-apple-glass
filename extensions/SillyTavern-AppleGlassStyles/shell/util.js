@@ -498,18 +498,44 @@ export async function setInspector(want, { persist = true } = {}) {
     if (persist && isDesktop()) local.set('inspector', want ? 'open' : 'closed');
     if (want) {
         if (closing) {
-            // re-opened while sliding out: turn the slide around from where it is
-            const { anim, dimAnim } = closing;
+            // Re-opened while closing: capture live presentation state, cancel close & clear any
+            // drag inline offsets, then animate back to rest under `opening` ownership so rapid
+            // consecutive toggles never leave stuck inline translate/opacity or competing WAAPI.
+            const phone = !isDesktop();
+            const rm = reducedMotion();
+            const dimEl = document.getElementById('ag2-insp-dim');
+            const liveTr = getComputedStyle(p).translate;
+            const liveOp = parseFloat(getComputedStyle(p).opacity);
+            const liveDimOp = dimEl && !dimEl.hidden ? parseFloat(getComputedStyle(dimEl).opacity) : null;
+            const { anim: oldAnim, dimAnim: oldDim } = closing;
             closing = closeFlight = null; // that close is over (it returns without closing ST's drawer)
+            oldAnim?.cancel();
+            oldDim?.cancel();
+            p.style.removeProperty('translate');
+            dimEl?.style.removeProperty('opacity');
             slideSheld(() => flag.set('ag2-insp-closing', false));
-            if (moveless()) { anim.cancel(); dimAnim?.cancel(); }
-            else {
-                anim.reverse();
-                anim.finished.then(() => anim.cancel(), () => {});
-                if (dimAnim) {
-                    dimAnim.reverse();
-                    dimAnim.finished.then(() => dimAnim.cancel(), () => {});
+            if (!flag.has('ag2-instant') && !document.hidden) {
+                if (opening) { opening.anim?.cancel(); opening.dimAnim?.cancel(); opening = null; }
+                const dur = MOTION.dur;
+                let anim, dimAnim = null;
+                if (rm) {
+                    const op0 = Number.isFinite(liveOp) ? liveOp : 0;
+                    anim = p.animate([{ opacity: op0 }, { opacity: 1 }], { duration: dur, easing: 'ease' });
+                    if (phone && dimEl && !dimEl.hidden) {
+                        const d0 = Number.isFinite(liveDimOp) ? liveDimOp : 0;
+                        dimAnim = dimEl.animate([{ opacity: d0 }, { opacity: 1 }], { duration: dur, easing: 'ease' });
+                    }
+                } else {
+                    const from = liveTr && liveTr !== 'none' ? liveTr : (phone ? '0 100%' : 'calc(100% + 24px) 0');
+                    anim = p.animate([{ translate: from }, { translate: '0 0' }], { duration: dur, easing: MOTION.sheet });
+                    if (phone && dimEl && !dimEl.hidden) {
+                        const d0 = Number.isFinite(liveDimOp) ? liveDimOp : 0;
+                        dimAnim = dimEl.animate([{ opacity: d0 }, { opacity: 1 }], { duration: dur, easing: MOTION.sheet });
+                    }
                 }
+                const me = opening = { anim, dimAnim };
+                const clear = () => { if (opening === me) opening = null; };
+                anim.finished.then(clear, clear);
             }
         } else if (closeFlight) {
             await closeFlight; // slid out already: let ST finish closing, then a normal open
@@ -561,6 +587,10 @@ async function runInspectorClose(p, { fromDy = null, velocity = 0 } = {}) {
                 dimAnim = phone && dimEl && !dimEl.hidden
                     ? dimEl.animate([{ opacity: fromDimOp }, { opacity: 0 }], { duration: dur, easing: MOTION.sheet, fill: 'forwards' })
                     : null;
+                // WAAPI now owns presentation; drop any inline drag offsets immediately so an early
+                // interrupt or cancel can never leave the sheet stuck mid-screen.
+                p.style.removeProperty('translate');
+                dimEl?.style.removeProperty('opacity');
             }
             const me = closing = { anim, dimAnim };
             slideSheld(() => flag.set('ag2-insp-closing'));
@@ -638,7 +668,10 @@ export function resetInspectorMotion() {
     if (opening) { opening.anim?.cancel(); opening.dimAnim?.cancel(); }
     if (closing) { closing.anim?.cancel(); closing.dimAnim?.cancel(); }
     opening = closing = closeFlight = null;
+    document.getElementById(INSP_ID)?.style.removeProperty('translate');
+    document.getElementById('ag2-insp-dim')?.style.removeProperty('opacity');
     flag.set('ag2-insp-closing', false);
+    flag.set('ag2-sheet-drag', false);
 }
 
 // ---------------------------------------------------------------- command palette (§5.7)

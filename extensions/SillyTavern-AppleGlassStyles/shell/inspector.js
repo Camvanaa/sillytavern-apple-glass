@@ -19,7 +19,7 @@ import { openMenu, closeMenu } from './menu.js?v=20261204TT23';
 import { local } from './store.js?v=20261204TT23';
 import {
     ctx, h, guard, clickSt, isDesktop, INSP_ID, setInspector, animateInspectorOpen,
-    grabInspectorForDrag, dismissInspectorFromDrag, restoreInspectorPin, getCurrentChatId,
+    grabInspectorForDrag, dismissInspectorFromDrag, resetInspectorMotion, restoreInspectorPin, getCurrentChatId,
     toDate, isFloatingOpen, flag, fmtNum, slideSheld, MOTION, reducedMotion,
     rubberband, projectMomentum, tryCapture, tryRelease, releaseDuration,
 } from './util.js?v=20261204TT23';
@@ -199,7 +199,11 @@ export function mount() {
     sync();
 }
 
-const onMq = guarded(() => sync());
+const onMq = guarded(() => {
+    activeDragCleanup?.();
+    resetInspectorMotion();
+    sync();
+});
 
 export function unmount() {
     clearTimeout(notesTimer);

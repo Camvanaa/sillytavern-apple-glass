@@ -835,10 +835,10 @@ function dragDismiss(handle) {
         if (!isOpenNow || !phoneMode || !e.isPrimary || e.button > 0 || dragging
             || e.target.closest('button, input, a, select, textarea')) return;
         const startDy = parseFloat(getComputedStyle(root).translate.split(' ')[1]) || 0;
-        dragSheetH = root.getBoundingClientRect().height || innerHeight;
         cancelPageMotion();
         interrupted.clear(); // the finger owns the position now
         activeDragCleanup?.(); // a new pointer takes over the current presentation position
+        dragSheetH = root.getBoundingClientRect().height || innerHeight;
         dragging = true;
         const pointerId = e.pointerId;
         tryCapture(handle, pointerId);
