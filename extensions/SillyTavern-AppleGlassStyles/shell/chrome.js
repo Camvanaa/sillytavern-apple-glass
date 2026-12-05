@@ -2,7 +2,7 @@
 
 import { icon } from './icons.js?v=20261204TT23';
 import { openMenu } from './menu.js?v=20261204TT23';
-import { ctx, h, guard, thumb, fmtTime, fmtNum, clickSt, openEntry, openSettings, newAssistantChat, setInspector, modCombo, isPhone, isFloatingOpen } from './util.js?v=20261204TT23';
+import { ctx, h, guard, thumb, fmtTime, fmtNum, clickSt, openEntry, openSettings, newAssistantChat, setInspector, modCombo, isPhone, isFloatingOpen, flag } from './util.js?v=20261204TT23';
 import { local } from './store.js?v=20261204TT23';
 import { showBookmarksButtons } from '../../../../bookmarks.js';
 import { getRecent, isLoaded, loadError, byLastMes, openRightMenu, row, rowKeys, avatarEl } from './sidebar.js?v=20261204TT23';
@@ -199,7 +199,8 @@ export function renderWelcome() {
     const grid = welcome.querySelector('.ag2-wel-grid');
     const all = getRecent();
     const list = all.slice().sort((a, b) => (b.pinned - a.pinned) || byLastMes(a, b)).slice(0, 6);
-    const animateIn = isLoaded() && list.length > 0 && !welStaggered;
+    const visible = flag.has('ag2-welcome') && !isPhone();
+    const animateIn = visible && isLoaded() && list.length > 0 && !welStaggered;
     if (animateIn) welStaggered = true;
     const frag = document.createDocumentFragment();
     list.forEach((e, idx) => {

@@ -21,7 +21,7 @@ import {
     ctx, h, guard, clickSt, isDesktop, INSP_ID, setInspector, animateInspectorOpen,
     grabInspectorForDrag, dismissInspectorFromDrag, resetInspectorMotion, restoreInspectorPin, getCurrentChatId,
     toDate, isFloatingOpen, flag, fmtNum, slideSheld, MOTION, reducedMotion,
-    rubberband, projectMomentum, tryCapture, tryRelease, releaseDuration,
+    rubberband, projectMomentum, tryCapture, tryRelease, releaseDuration, initials, avatarTint,
 } from './util.js?v=20261204TT23';
 // linked to the running shell? (util.current)
 export { SHELL } from './util.js?v=20261204TT23';
@@ -107,7 +107,7 @@ export function mount() {
 
     // --- character page (inside ST's form; ST's fields are never moved)
     const hero = node('div', 'ag2-insp-hero', 'ag2-insp-hero');
-    hero.innerHTML = '<img alt="" draggable="false" decoding="async"><span class="ag2-insp-hero-fade"></span>';
+    hero.innerHTML = '<img alt="" draggable="false" decoding="async" data-ag2-av-keep="1" data-ag2-av-name=""><span class="ag2-insp-hero-fade"></span>';
     const acts = node('div', 'ag2-insp-actions', 'ag2-insp-actions');
     acts.innerHTML = `
         <button type="button" data-ag2-act="fav" title="收藏">${icon('star', 18)}<span>收藏</span></button>
@@ -422,7 +422,23 @@ function renderChar(c) {
     // Hero: the card's original image (not the thumbnail), §5.6
     const img = ui.hero.querySelector('img');
     const src = ch.avatar && ch.avatar !== 'none' ? `/characters/${encodeURIComponent(ch.avatar)}` : 'img/ai4.png';
-    if (img.getAttribute('src') !== src) img.setAttribute('src', src);
+    const chName = ch.name || '';
+    img.dataset.ag2AvKeep = '1';
+    img.dataset.ag2AvName = chName;
+    if (img.getAttribute('src') !== src) {
+        if (img.dataset.ag2AvBroken) {
+            delete img.dataset.ag2AvBroken;
+            const next = img.nextElementSibling;
+            if (next?.classList.contains('ag2-av-fallback')) next.remove();
+        }
+        img.setAttribute('src', src);
+    } else if (img.dataset.ag2AvBroken) {
+        const fb = img.nextElementSibling;
+        if (fb?.classList.contains('ag2-av-fallback')) {
+            fb.dataset.ag2Tint = avatarTint(chName);
+            fb.textContent = initials(chName);
+        }
+    }
     ui.name.textContent = ch.name || '';
     ui.name.title = ch.name || '';
     ui.acts.querySelector('[data-ag2-act="fav"]').classList.toggle('ag2-on', !!$id('favorite_button')?.classList.contains('fav_on'));

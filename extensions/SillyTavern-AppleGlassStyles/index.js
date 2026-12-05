@@ -311,7 +311,7 @@ jQuery(() => {
         new MutationObserver(records => {
             const hasEl = records.some(r => {
                 if (r.target === chat) return true;
-                for (const n of r.addedNodes) if (n.nodeType === 1 && (n.tagName === 'IFRAME' || n.classList?.contains('TH-render') || n.classList?.contains('mes') || n.querySelector?.('.TH-render iframe'))) return true;
+                for (const n of r.addedNodes) if (n.nodeType === 1 && (n.tagName === 'IFRAME' || n.tagName === 'IMG' || n.classList?.contains('TH-render') || n.classList?.contains('mes') || n.classList?.contains('avatar') || (n.childElementCount > 0 && n.querySelector?.('.TH-render iframe, .avatar img')))) return true;
                 return false;
             });
             if (hasEl) scheduleChatWork();

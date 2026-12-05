@@ -803,7 +803,7 @@ html body.ag2 .ag2-side-list {
     overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior: contain;
-    padding: 6px 6px 14px;
+    padding: 10px 6px 14px;
     scrollbar-width: thin;
     scrollbar-color: var(--ag2-f2) transparent;
     -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 10px, #000 calc(100% - 16px), transparent 100%);
@@ -1109,12 +1109,18 @@ html body.ag2 .ag2-title-av.ag2-av-stack {
     overflow: visible;
 }
 
-html body.ag2 .ag2-title-av > :is(img, .ag2-av-fallback) {
-    display: inline-flex;
+html body.ag2 .ag2-title-av > img {
+    display: block;
     width: 100%;
     height: 100%;
     border-radius: 50%;
     object-fit: cover;
+}
+
+html body.ag2 .ag2-title-av > .ag2-av-fallback {
+    display: inline-flex;
+    width: 100%;
+    height: 100%;
     font-size: 12px;
 }
 
@@ -3976,7 +3982,7 @@ html body.ag2:not(#_):not(#__) #ag2-settings .ag2-set-close:active {
 html body.ag2:not(#_):not(#__) #ag2-settings .ag2-set-body {
     flex: 1;
     min-height: 0;
-    padding: 6px 28px 24px;
+    padding: 8px 28px 24px;
     overflow-x: hidden;
     overflow-y: auto;
     /* soft top+bottom scroll-edge fade: content feathers under the head and window edge */
@@ -7003,7 +7009,7 @@ html body.ag2:is([data-ag2-insp-open], [data-ag2-insp-boot]):not([data-ag2-insp-
         min-height: 0;
         height: auto !important;
         margin: 0 !important;
-        padding: 6px 12px 14px !important;
+        padding: 8px 12px 14px !important;
         overflow-x: hidden !important;
         overflow-y: auto !important;
         overscroll-behavior: contain;
@@ -7221,6 +7227,17 @@ html body.ag2:is([data-ag2-insp-open], [data-ag2-insp-boot]):not([data-ag2-insp-
         height: 100%;
         object-fit: cover;
         object-position: center 22%;
+    }
+
+    html body.ag2 #right-nav-panel .ag2-insp-hero > .ag2-av-fallback {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        border-radius: 0;
+        font-size: 56px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
     }
 
     /* dark gradient on the lower 60% so name and tags read on any picture */
@@ -7777,7 +7794,7 @@ html body.ag2:is([data-ag2-insp-open], [data-ag2-insp-boot]):not([data-ag2-insp-
         display: flex;
         flex-direction: column;
         gap: 10px;
-        padding: 6px 12px 14px;
+        padding: 8px 12px 14px;
         overflow-y: auto;
         -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 8px, #000 calc(100% - 18px), transparent 100%);
         mask-image: linear-gradient(to bottom, transparent 0, #000 8px, #000 calc(100% - 18px), transparent 100%);
@@ -10924,7 +10941,7 @@ html body.ag2:not(#_):not(#__) #movingDivs > .drawer-content:not(#floatingPrompt
 
     /* the list scrolls above the tab bar */
     html body.ag2.ag2-phone:not(#_):not(#__) #ag2-sidebar .ag2-side-list {
-        padding: 6px 8px calc(var(--ag2-ph-bottom) + 84px);
+        padding: 10px 8px calc(var(--ag2-ph-bottom) + 84px);
         overscroll-behavior: contain;
         /* 64px tabbar, with a 16px fade above it and a soft 10px top fade; 84px padding clears both. */
         -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 10px, #000 calc(100% - var(--ag2-ph-bottom) - 80px), transparent calc(100% - var(--ag2-ph-bottom) - 64px));
@@ -11122,18 +11139,35 @@ html body.ag2:not(#_):not(#__) #movingDivs > .drawer-content:not(#floatingPrompt
         min-height: 44px;
     }
 
-    html body.ag2.ag2-phone[data-ag2-insp-open]:not(#_):not(#__) #right-nav-panel :is(.ag2-insp-x.ag2-insp-addtag, #tagList .tag) {
-        position: relative;
+    html body.ag2.ag2-phone[data-ag2-insp-open]:not(#_):not(#__) #right-nav-panel[data-ag2-insp="char"] #tags_div {
+        gap: 10px 8px;
     }
 
-    html body.ag2.ag2-phone[data-ag2-insp-open]:not(#_):not(#__) #right-nav-panel :is(.ag2-insp-x.ag2-insp-addtag, #tagList .tag)::before {
+    html body.ag2.ag2-phone[data-ag2-insp-open]:not(#_):not(#__) #right-nav-panel[data-ag2-insp="char"] :is(.ag2-insp-x.ag2-insp-addtag, #tagList .tag) {
+        position: relative;
+        min-width: 44px;
+        height: 34px;
+        line-height: 34px;
+        padding: 0 12px !important;
+        border-radius: 17px !important;
+        justify-content: center;
+    }
+
+    /* 34px pill + 5px top/bottom hit pad = 44px tall, matching the 10px row gap with zero overlap */
+    html body.ag2.ag2-phone[data-ag2-insp-open]:not(#_):not(#__) #right-nav-panel[data-ag2-insp="char"] :is(.ag2-insp-x.ag2-insp-addtag, #tagList .tag)::before {
         content: "";
         position: absolute;
-        left: 50%;
-        top: 50%;
-        width: max(100%, 44px);
-        height: max(100%, 44px);
-        transform: translate(-50%, -50%);
+        left: 0;
+        right: 0;
+        top: -5px;
+        bottom: -5px;
+    }
+
+    html body.ag2.ag2-phone[data-ag2-insp-open]:not(#_):not(#__) #right-nav-panel[data-ag2-insp="char"] #tagList .tag .tag_remove {
+        position: relative;
+        z-index: 1;
+        padding: 6px 4px;
+        margin: 0 -6px 0 0 !important;
     }
 
     @keyframes ag2-sheet-up {
@@ -11327,7 +11361,8 @@ html body.ag2:not(#_):not(#__) #movingDivs > .drawer-content:not(#floatingPrompt
     /* the shell's own small controls (外观): visual size kept, hit area ≥44pt through a
        transparent ::before (clicks on a button's pseudo-element hit the button) */
     html body.ag2.ag2-phone:not(#_):not(#__) #ag2-settings .ag2-swatches {
-        gap: 12px;
+        gap: 16px;
+        flex-wrap: wrap;
     }
 
     html body.ag2.ag2-phone:not(#_):not(#__) #ag2-settings .ag2-sw {
