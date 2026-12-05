@@ -71,17 +71,25 @@ const sySt = page => page.evaluate(() => {
 });
 const moreSt = page => page.evaluate(() => {
     const b = document.getElementById('ag2-ph-more');
-    const svg = b?.querySelector('svg');
-    const html = svg ? svg.innerHTML : '';
+    const moreLayer = b?.querySelector('.ag2-more-i');
+    const xLayer = b?.querySelector('.ag2-x-i');
+    const csMore = moreLayer ? getComputedStyle(moreLayer) : null;
+    const csX = xLayer ? getComputedStyle(xLayer) : null;
+    const moreOp = csMore ? parseFloat(csMore.opacity) : null;
+    const xOp = csX ? parseFloat(csX.opacity) : null;
+    const open = !!b?.classList.contains('ag2-open');
     const menu = document.querySelector('.ag2-menu');
     return {
         found: !!b, vis: !!b && getComputedStyle(b).display !== 'none' && b.getBoundingClientRect().width > 0,
-        icon: /circle/.test(html) ? 'ellipsis' : (/M18 6/.test(html) ? 'x' : '?'),
+        open,
+        icon: open && xOp > 0.5 && moreOp < 0.5 ? 'x' : (!open && moreOp > 0.5 && xOp < 0.5 ? 'ellipsis' : '?'),
+        moreOp, xOp,
         ariaLabel: b?.getAttribute('aria-label'), ariaExpanded: b?.getAttribute('aria-expanded'),
         title: b?.getAttribute('title'),
         menuOpen: !!menu, menuItems: menu ? menu.querySelectorAll('.ag2-menu-item').length : 0,
-        // the glyph turn runs only around a swap (.ag2-swap clears itself, TT18): the last
-        // animation that started on the button, recorded by watchMoreAnim
+        transProp: csMore?.transitionProperty || '',
+        transDur: csMore?.transitionDuration || '',
+        layerTransform: csMore?.transform || '',
         anim: window.__ag2MoreAnim ?? null,
     };
 });
@@ -151,7 +159,9 @@ async function more(T) {
         && out.escClose.icon === 'ellipsis' && !out.escClose.menuOpen
         && out.pageClose.icon === 'ellipsis' && !out.pageClose.menuOpen
         && out.rapid5.icon === 'x' && out.rapid5.menuOpen
-        && (T.cfg.reduced ? parseFloat(out.opened.anim.split(' ')[1]) <= 0.00001 : /ag2-ph-more-in 0\.2s/.test(out.opened.anim));
+        && (T.cfg.reduced
+            ? out.opened.transProp === 'opacity' && /0\.16s/.test(out.opened.transDur) && out.opened.layerTransform === 'none' && out.opened.anim === null
+            : out.opened.transProp.includes('opacity') && out.opened.transProp.includes('transform') && /0\.2s/.test(out.opened.transDur) && out.opened.anim === null);
     return out;
 }
 
