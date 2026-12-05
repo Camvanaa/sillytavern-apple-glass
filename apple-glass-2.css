@@ -121,12 +121,16 @@ html body.ag2 {
     --ag2-read-ls: 0.012em;
     --ag2-read-width: 720px;
 
-    /* Motion (§7): press 90ms · hover/fade 200ms · panel 280ms, iOS sheet curve.
-       Zeroed under reduced motion (§14 below). */
+    /* Motion (§7): press 90ms · hover 120ms · exit 150ms · fade 200ms · panel 280ms.
+       Ease-out (0.23,1,0.32,1) for enters/exits, ease-in-out (0.77,0,0.175,1) for in-view
+       moves, iOS sheet curve (0.32,0.72,0,1) for panels/sheets. */
     --ag2-dur-press: 90ms;
+    --ag2-dur-hover: 120ms;
+    --ag2-dur-exit: 150ms;
     --ag2-dur: 200ms;
     --ag2-dur-panel: 280ms;
-    --ag2-ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --ag2-ease: cubic-bezier(0.23, 1, 0.32, 1);
+    --ag2-ease-move: cubic-bezier(0.77, 0, 0.175, 1);
     --ag2-ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
 
     /* Layers: the shell stays below #top-settings-holder (z 3005, a stacking
@@ -528,7 +532,7 @@ html body.ag2 #ag2-shell .ag2-ib {
     padding: 0;
     border-radius: var(--ag2-r-ctl);
     color: var(--ag2-l2);
-    transition: background-color var(--ag2-dur) ease, color var(--ag2-dur) ease;
+    transition: background-color var(--ag2-dur-hover) ease, color var(--ag2-dur-hover) ease, transform var(--ag2-dur-press) var(--ag2-ease);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -540,6 +544,7 @@ html body.ag2 #ag2-shell .ag2-ib {
 html body.ag2 #ag2-shell .ag2-ib:active {
     background: var(--ag2-f3);
     color: var(--ag2-l1);
+    transform: scale(0.97);
     transition-duration: var(--ag2-dur-press);
 }
 
@@ -556,7 +561,7 @@ html body.ag2 #ag2-shell .ag2-btn {
     font-size: var(--ag2-fs-body);
     font-weight: 590;
     white-space: nowrap;
-    transition: background-color var(--ag2-dur) ease;
+    transition: background-color var(--ag2-dur-hover) ease, transform var(--ag2-dur-press) var(--ag2-ease);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -566,6 +571,7 @@ html body.ag2 #ag2-shell .ag2-btn {
 }
 html body.ag2 #ag2-shell .ag2-btn:active {
     background: var(--ag2-f1);
+    transform: scale(0.97);
     transition-duration: var(--ag2-dur-press);
 }
 
@@ -671,7 +677,7 @@ html body.ag2 #ag2-shell .ag2-search {
     color: var(--ag2-l3);
     font-size: var(--ag2-fs-sub);
     text-align: left;
-    transition: background-color var(--ag2-dur) ease;
+    transition: background-color var(--ag2-dur-hover) ease;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -733,7 +739,7 @@ html body.ag2 #ag2-shell .ag2-seg > button {
     font-size: 13px;
     font-weight: 590;
     white-space: nowrap;
-    transition: background-color var(--ag2-dur) ease, color var(--ag2-dur) ease;
+    transition: background-color var(--ag2-dur-hover) ease, color var(--ag2-dur-hover) ease;
 }
 
 html body.ag2 #ag2-shell .ag2-seg > button.ag2-on {
@@ -774,7 +780,7 @@ html body.ag2 #ag2-shell .ag2-row {
     cursor: pointer;
     user-select: none;
     -webkit-user-select: none;
-    transition: background-color var(--ag2-dur) ease;
+    transition: background-color var(--ag2-dur-hover) ease;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -1136,7 +1142,7 @@ html body.ag2 #ag2-shell .ag2-tool {
     color: var(--ag2-l1);
     font-size: 13px;
     white-space: nowrap;
-    transition: background-color var(--ag2-dur) ease;
+    transition: background-color var(--ag2-dur-hover) ease, transform var(--ag2-dur-press) var(--ag2-ease);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -1146,6 +1152,7 @@ html body.ag2 #ag2-shell .ag2-tool {
 }
 html body.ag2 #ag2-shell .ag2-tool:active {
     background: var(--ag2-f4);
+    transform: scale(0.97);
     transition-duration: var(--ag2-dur-press);
 }
 
@@ -1434,7 +1441,7 @@ html body.ag2 #ag2-shell .ag2-wel-card {
     cursor: pointer;
     user-select: none;
     -webkit-user-select: none;
-    transition: background-color var(--ag2-dur) ease;
+    transition: background-color var(--ag2-dur-hover) ease, transform var(--ag2-dur-press) var(--ag2-ease);
 }
 /*ag2-light*/ html body.ag2:where([data-ag2-scheme="light"]) #ag2-shell .ag2-wel-card { background: rgba(250, 250, 252, 0.72); }
 
@@ -1446,6 +1453,7 @@ html body.ag2 #ag2-shell .ag2-wel-card {
 }
 html body.ag2 #ag2-shell .ag2-wel-card:active {
     background: rgba(44, 44, 51, 0.82);
+    transform: scale(0.985);
     transition-duration: var(--ag2-dur-press);
 }
 /*ag2-light*/ html body.ag2:where([data-ag2-scheme="light"]) #ag2-shell .ag2-wel-card:active { background: rgba(250, 250, 252, 0.82); }
@@ -2047,7 +2055,7 @@ html body.ag2.immersive-mode:not(#_):not(#__) #ap-jump-latest {
         font-size: 14px !important;
         opacity: 1 !important;
         filter: none !important;
-        transition: background-color var(--ag2-dur) ease, color var(--ag2-dur) ease;
+        transition: background-color var(--ag2-dur-hover) ease, color var(--ag2-dur-hover) ease, transform var(--ag2-dur-press) var(--ag2-ease);
     }
 
     /* LittleWhiteBox injects a collapse control whose four literal X labels read as a
@@ -2105,6 +2113,7 @@ html body.ag2.immersive-mode:not(#_):not(#__) #ap-jump-latest {
     html body.ag2:not(#_):not(#__) #chat .mes .mes_buttons > .mes_btn:active {
         background: var(--ag2-f4) !important;
         color: var(--ag2-l1) !important;
+        transform: scale(0.96);
         transition-duration: var(--ag2-dur-press);
     }
 
@@ -3205,7 +3214,7 @@ html body.ag2.immersive-mode:not(#_):not(#__) #ap-jump-latest {
         font-size: 15px !important;
         opacity: 1 !important;
         filter: none !important;
-        transition: background-color var(--ag2-dur) ease, color var(--ag2-dur) ease;
+        transition: background-color var(--ag2-dur-hover) ease, color var(--ag2-dur-hover) ease, transform var(--ag2-dur-press) var(--ag2-ease);
     }
 
     @media (hover: hover) and (pointer: fine) {
@@ -3219,6 +3228,7 @@ html body.ag2.immersive-mode:not(#_):not(#__) #ap-jump-latest {
     html body.ag2:not(#_):not(#__) #rightSendForm > :not(#ag2-model):not(#send_but):not(#mes_stop):active {
         background: var(--ag2-f4) !important;
         color: var(--ag2-l1) !important;
+        transform: scale(0.97);
         transition-duration: var(--ag2-dur-press);
     }
 
@@ -3247,13 +3257,13 @@ html body.ag2.immersive-mode:not(#_):not(#__) #ap-jump-latest {
         background: var(--ag2-f4);
         color: var(--ag2-l1);
         cursor: pointer;
-        transition: background-color var(--ag2-dur) ease;
+        transition: background-color var(--ag2-dur-hover) ease, transform var(--ag2-dur-press) var(--ag2-ease);
     }
 
     @media (hover: hover) and (pointer: fine) {
         html body.ag2:not(#_):not(#__) #ag2-plus:hover { background: var(--ag2-f3); }
     }
-    html body.ag2:not(#_):not(#__) #ag2-plus:active { background: var(--ag2-f3); transition-duration: var(--ag2-dur-press); }
+    html body.ag2:not(#_):not(#__) #ag2-plus:active { background: var(--ag2-f3); transform: scale(0.97); transition-duration: var(--ag2-dur-press); }
     html body.ag2:not(#_):not(#__) #ag2-plus.ag2-open { background: rgba(255, 255, 255, 0.16); }
 /*ag2-light*/ html body.ag2:where([data-ag2-scheme="light"]):not(#_):not(#__) #ag2-plus.ag2-open { background: rgba(0, 0, 0, 0.08); }
     html body.ag2:not(#_):not(#__) #ag2-plus .ag2-x-i,
@@ -3284,7 +3294,7 @@ html body.ag2.immersive-mode:not(#_):not(#__) #ap-jump-latest {
         font: 520 12.5px/1 var(--ag2-font);
         white-space: nowrap;
         cursor: pointer;
-        transition: background-color var(--ag2-dur) ease, color var(--ag2-dur) ease;
+        transition: background-color var(--ag2-dur-hover) ease, color var(--ag2-dur-hover) ease, transform var(--ag2-dur-press) var(--ag2-ease);
     }
 
     html body.ag2:not(#_):not(#__) #ag2-model.ag2-open {
@@ -3300,6 +3310,7 @@ html body.ag2.immersive-mode:not(#_):not(#__) #ap-jump-latest {
     html body.ag2:not(#_):not(#__) #ag2-model:active {
         background: var(--ag2-f4);
         color: var(--ag2-l1);
+        transform: scale(0.97);
         transition-duration: var(--ag2-dur-press);
     }
 
@@ -3344,7 +3355,7 @@ html body.ag2.immersive-mode:not(#_):not(#__) #ap-jump-latest {
         font-size: 17px !important;
         opacity: 1 !important;
         filter: none !important;
-        transition: background-color var(--ag2-dur) ease, color var(--ag2-dur) ease;
+        transition: background-color var(--ag2-dur-hover) ease, color var(--ag2-dur-hover) ease, transform var(--ag2-dur-press) var(--ag2-ease);
     }
 
     /* Slots that stay (no 42–68px jump of the model capsule): ST hides 发送 · 继续 · 代写 while
@@ -3381,8 +3392,13 @@ html body.ag2.immersive-mode:not(#_):not(#__) #ap-jump-latest {
             background: var(--ag2-accent-hover) !important;
         }
     }
+    html body.ag2:not(#_):not(#__) #send_form #send_but:active {
+        transform: scale(0.97);
+        transition-duration: var(--ag2-dur-press);
+    }
     html body.ag2:not(#_):not(#__) #send_form.ag2-has-text #send_but:active {
         background: var(--ag2-accent-hover) !important;
+        transform: scale(0.97);
         transition-duration: var(--ag2-dur-press);
     }
 
@@ -3403,8 +3419,13 @@ html body.ag2.immersive-mode:not(#_):not(#__) #ap-jump-latest {
         color: #1c1c1e;
         opacity: 1 !important;
         cursor: pointer;
+        transition: background-color var(--ag2-dur-hover) ease, transform var(--ag2-dur-press) var(--ag2-ease);
     }
     /*ag2-light*/ html body.ag2:where([data-ag2-scheme="light"]):not(#_):not(#__) #send_form #mes_stop { color: #fff; }
+    html body.ag2:not(#_):not(#__) #send_form #mes_stop:active {
+        transform: scale(0.97);
+        transition-duration: var(--ag2-dur-press);
+    }
 
     html body.ag2:not(#_):not(#__) #send_form #mes_stop > i {
         color: inherit;
@@ -3704,7 +3725,7 @@ html body.ag2:not(#_):not(#__) #ag2-settings .ag2-set-item {
     text-align: left;
     white-space: nowrap;
     cursor: pointer;
-    transition: background-color var(--ag2-dur) ease;
+    transition: background-color var(--ag2-dur-hover) ease;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -3842,7 +3863,7 @@ html body.ag2:not(#_):not(#__) #ag2-settings .ag2-set-close {
     background: none;
     color: var(--ag2-l2);
     cursor: pointer;
-    transition: background-color var(--ag2-dur) ease;
+    transition: background-color var(--ag2-dur-hover) ease, transform var(--ag2-dur-press) var(--ag2-ease);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -3854,6 +3875,7 @@ html body.ag2:not(#_):not(#__) #ag2-settings .ag2-set-close {
 html body.ag2:not(#_):not(#__) #ag2-settings .ag2-set-close:active {
     background: var(--ag2-f4);
     color: var(--ag2-l1);
+    transform: scale(0.97);
     transition-duration: var(--ag2-dur-press);
 }
 
@@ -4262,6 +4284,7 @@ html body.ag2:not(#_):not(#__) #ag2-settings .ag2-set-btn {
     font-weight: 560;
     white-space: nowrap;
     cursor: pointer;
+    transition: background-color var(--ag2-dur-hover) ease, transform var(--ag2-dur-press) var(--ag2-ease);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -4271,6 +4294,7 @@ html body.ag2:not(#_):not(#__) #ag2-settings .ag2-set-btn {
 }
 html body.ag2:not(#_):not(#__) #ag2-settings .ag2-set-btn:active {
     background: var(--ag2-f2);
+    transform: scale(0.97);
     transition-duration: var(--ag2-dur-press);
 }
 
@@ -5131,7 +5155,7 @@ html body.ag2:not(#_):not(#__):not(#___) .ag2-hit {
     border-radius: 8px;
     outline: 2px solid var(--ag2-accent);
     outline-offset: -2px;
-    animation: ag2-hit 1.2s ease-in-out both !important;
+    animation: ag2-hit 650ms var(--ag2-ease) both !important;
 }
 
 html body.ag2.reduced-motion:not(#_):not(#__):not(#___) .ag2-hit {
@@ -5145,8 +5169,9 @@ html body.ag2.reduced-motion:not(#_):not(#__):not(#___) .ag2-hit {
 }
 
 @keyframes ag2-hit {
-    0%, 50%, 100% { outline-color: var(--ag2-accent); background-color: var(--ag2-accent-soft); }
-    25%, 75% { outline-color: transparent; background-color: transparent; }
+    0% { outline-color: var(--ag2-accent); background-color: var(--ag2-accent-soft); }
+    45% { outline-color: var(--ag2-accent); background-color: var(--ag2-accent-soft); }
+    100% { outline-color: var(--ag2-accent); background-color: transparent; }
 }
 
 /* == 5.5d · 通用: items with no effect under the AG2 layout (greyed + note) == */
@@ -7251,7 +7276,7 @@ html body.ag2:is([data-ag2-insp-open], [data-ag2-insp-boot]):not([data-ag2-insp-
         color: var(--ag2-l1);
         font-size: 12px;
         font-weight: 590;
-        transition: background-color var(--ag2-dur) ease;
+        transition: background-color var(--ag2-dur-hover) ease, transform var(--ag2-dur-press) var(--ag2-ease);
     }
 
     @media (hover: hover) and (pointer: fine) {
@@ -7261,6 +7286,7 @@ html body.ag2:is([data-ag2-insp-open], [data-ag2-insp-boot]):not([data-ag2-insp-
     }
     html body.ag2 #right-nav-panel .ag2-insp-actions > button:active {
         background: var(--ag2-f4);
+        transform: scale(0.97);
         transition-duration: var(--ag2-dur-press);
     }
 
@@ -9262,7 +9288,7 @@ html body.ag2:not(#_):not(#__) dialog.popup .popup-controls .menu_button {
     font-size: var(--ag2-fs-sub);
     font-weight: 600;
     white-space: nowrap;
-    transition: background-color var(--ag2-dur) ease;
+    transition: background-color var(--ag2-dur-hover) ease, transform var(--ag2-dur-press) var(--ag2-ease);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -9272,6 +9298,7 @@ html body.ag2:not(#_):not(#__) dialog.popup .popup-controls .menu_button {
 }
 html body.ag2:not(#_):not(#__) dialog.popup .popup-controls .menu_button:active {
     background: var(--ag2-f1) !important;
+    transform: scale(0.97);
     transition-duration: var(--ag2-dur-press);
 }
 
@@ -9337,27 +9364,36 @@ html body.ag2:not(#_):not(#__) dialog.popup::backdrop {
     to { opacity: 0; transform: scale(0.97); }
 }
 
+@keyframes ag2-fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
 @keyframes ag2-fade-out {
     to { opacity: 0; }
 }
 
 /* ST asks for no animation on some popups (the blocking loader): .popup--animation-none
-   keeps ST's own 0ms. Exit is shorter than entry (150 vs 200ms); card and backdrop leave on
+   keeps ST's own 0ms. Exit is shorter than entry (150 vs 200ms); card and backdrop move on
    one clock (ST's 125ms ease-in-out backdrop otherwise ended first and closed the dialog). */
 html body.ag2:not(#_):not(#__) dialog.popup:not(.popup--animation-none)[opening] {
     animation: ag2-popup-in var(--ag2-dur) var(--ag2-ease);
 }
 
 html body.ag2:not(#_):not(#__) dialog.popup:not(.popup--animation-none)[closing] {
-    animation: ag2-popup-out 150ms var(--ag2-ease);
+    animation: ag2-popup-out var(--ag2-dur-exit) var(--ag2-ease);
 }
 
-html body.ag2:not(#_):not(#__) dialog.popup[opening]::backdrop {
+html body.ag2:not(#_):not(#__) dialog.popup:not(.popup--animation-none)[opening]::backdrop {
+    animation: ag2-fade-in var(--ag2-dur) var(--ag2-ease);
+}
+
+html body.ag2:not(#_):not(#__) dialog.popup.popup--animation-none[opening]::backdrop {
     animation: none;
 }
 
 html body.ag2:not(#_):not(#__) dialog.popup:not(.popup--animation-none)[closing]::backdrop {
-    animation: ag2-fade-out 150ms var(--ag2-ease) forwards;
+    animation: ag2-fade-out var(--ag2-dur-exit) var(--ag2-ease) forwards;
 }
 
 /* --- legacy #shadow_popup > #dialogue_popup (z 9999, index.html): confirm/delete/input
@@ -10629,6 +10665,12 @@ html body.ag2:not(#_):not(#__) #movingDivs > .drawer-content:not(#floatingPrompt
         width: 44px;
         padding: 0;
         color: var(--ag2-l1);
+        transition: background-color var(--ag2-dur-hover) ease, transform var(--ag2-dur-press) var(--ag2-ease);
+    }
+
+    html body.ag2.ag2-phone:not(#_):not(#__) #ag2-shell .ag2-ph-round:active {
+        transform: scale(0.96);
+        transition-duration: var(--ag2-dur-press);
     }
 
     html body.ag2.ag2-phone:not(#_):not(#__) #ag2-ph-back {
@@ -14483,7 +14525,7 @@ html body.ag2:not(#_):not(#__) .extensions_url_block {
 html:has(> body.ag2)::view-transition-old(root),
 html:has(> body.ag2)::view-transition-new(root) {
     animation-duration: 200ms;
-    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 html:has(> body.ag2:not(#_):not(#__)) {

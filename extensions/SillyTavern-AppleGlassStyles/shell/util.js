@@ -275,7 +275,8 @@ export const MOTION = {
     get exit() { return readMotion().exit; },
     get press() { return readMotion().press; },
     get hover() { return readMotion().hover; },
-    ease: 'cubic-bezier(0.22, 1, 0.36, 1)',
+    ease: 'cubic-bezier(0.23, 1, 0.32, 1)',
+    move: 'cubic-bezier(0.77, 0, 0.175, 1)',
     sheet: 'cubic-bezier(0.32, 0.72, 0, 1)',
 };
 /** Resolves after two frames (or 100ms in a window that stops drawing). */
