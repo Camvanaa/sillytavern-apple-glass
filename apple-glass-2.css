@@ -277,6 +277,7 @@ html body.ag2 button:not([class*="fa-"]),
 html body.ag2 .menu_button:not([class*="fa-"]),
 html body.ag2 .text_pole {
     font-family: var(--ag2-font) !important;
+    font-optical-sizing: auto;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
 }
@@ -704,7 +705,7 @@ html body.ag2 .ag2-side-title {
     min-width: 0;
     font-size: var(--ag2-fs-headline);
     font-weight: 650;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.015em;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -802,9 +803,11 @@ html body.ag2 .ag2-side-list {
     overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior: contain;
-    padding: 0 6px 8px;
+    padding: 6px 6px 14px;
     scrollbar-width: thin;
     scrollbar-color: var(--ag2-f2) transparent;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 10px, #000 calc(100% - 16px), transparent 100%);
+    mask-image: linear-gradient(to bottom, transparent 0, #000 10px, #000 calc(100% - 16px), transparent 100%);
 }
 
 /* Group header (置顶 / 最近 / 更早): 11.5/620, quaternary-ish grey */
@@ -1474,7 +1477,8 @@ html body.ag2 .ag2-wel-title {
     color: var(--ag2-l1);
     font-size: 30px !important;
     font-weight: 720 !important;
-    line-height: 1.2;
+    line-height: 1.15;
+    letter-spacing: -0.022em;
     overflow-wrap: anywhere; /* a persona named like an e-mail address */
 }
 
@@ -3731,10 +3735,12 @@ html body.ag2:not(#_):not(#__) #ag2-settings .ag2-set-nav {
     display: flex;
     flex-direction: column;
     min-height: 0;
-    padding: 12px 10px;
+    padding: 12px 10px 16px;
     overflow-y: auto;
     border-right: 0.5px solid var(--ag2-sep);
     background: rgba(255, 255, 255, 0.025);
+    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 16px), transparent);
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 16px), transparent);
 }
 /*ag2-light*/ html body.ag2:where([data-ag2-scheme="light"]):not(#_):not(#__) #ag2-settings .ag2-set-nav { background: rgba(0, 0, 0, 0.013); }
 
@@ -3959,12 +3965,12 @@ html body.ag2:not(#_):not(#__) #ag2-settings .ag2-set-close:active {
 html body.ag2:not(#_):not(#__) #ag2-settings .ag2-set-body {
     flex: 1;
     min-height: 0;
-    padding: 0 28px 24px;
+    padding: 6px 28px 24px;
     overflow-x: hidden;
     overflow-y: auto;
-    /* bottom 20px fade: content cut by the window edge reads as “scrolls on” (same as ST pages) */
-    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 20px), transparent);
-    mask-image: linear-gradient(to bottom, #000 calc(100% - 20px), transparent);
+    /* soft top+bottom scroll-edge fade: content feathers under the head and window edge */
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 8px, #000 calc(100% - 20px), transparent 100%);
+    mask-image: linear-gradient(to bottom, transparent 0, #000 8px, #000 calc(100% - 20px), transparent 100%);
     outline: 0;
 }
 
@@ -6986,13 +6992,13 @@ html body.ag2:is([data-ag2-insp-open], [data-ag2-insp-boot]):not([data-ag2-insp-
         min-height: 0;
         height: auto !important;
         margin: 0 !important;
-        padding: 0 12px 14px !important;
+        padding: 6px 12px 14px !important;
         overflow-x: hidden !important;
         overflow-y: auto !important;
         overscroll-behavior: contain;
         background: none !important;
-        -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 18px), transparent);
-        mask-image: linear-gradient(to bottom, #000 calc(100% - 18px), transparent);
+        -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 8px, #000 calc(100% - 18px), transparent 100%);
+        mask-image: linear-gradient(to bottom, transparent 0, #000 8px, #000 calc(100% - 18px), transparent 100%);
     }
 
     html body.ag2[data-ag2-insp-open]:not(#_):not(#__) #right-nav-panel .scrollableInner > .right_menu {
@@ -7247,7 +7253,8 @@ html body.ag2:is([data-ag2-insp-open], [data-ag2-insp-boot]):not([data-ag2-insp-
         color: #fff;
         font-size: 19px;
         font-weight: 720;
-        line-height: 1.25;
+        line-height: 1.22;
+        letter-spacing: -0.015em;
         white-space: nowrap;
         text-overflow: ellipsis;
         text-shadow: 0 1px 8px rgba(0, 0, 0, 0.45);
@@ -7678,7 +7685,7 @@ html body.ag2:is([data-ag2-insp-open], [data-ag2-insp-boot]):not([data-ag2-insp-
         min-height: 40px;
         margin: 0 4px;
         padding: 0 10px;
-        border-radius: 10px;
+        border-radius: 12px;
         text-align: left;
     }
 
@@ -7759,8 +7766,10 @@ html body.ag2:is([data-ag2-insp-open], [data-ag2-insp-boot]):not([data-ag2-insp-
         display: flex;
         flex-direction: column;
         gap: 10px;
-        padding: 0 12px 14px;
+        padding: 6px 12px 14px;
         overflow-y: auto;
+        -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 8px, #000 calc(100% - 18px), transparent 100%);
+        mask-image: linear-gradient(to bottom, transparent 0, #000 8px, #000 calc(100% - 18px), transparent 100%);
     }
 
     html body.ag2 #right-nav-panel .ag2-insp-v {
@@ -10870,8 +10879,8 @@ html body.ag2:not(#_):not(#__) #movingDivs > .drawer-content:not(#floatingPrompt
         font-family: var(--ag2-font);
         font-size: 32px;
         font-weight: 760;
-        line-height: 40px;
-        letter-spacing: -0.02em;
+        line-height: 38px;
+        letter-spacing: -0.025em;
         text-align: left;
     }
 
@@ -10904,11 +10913,11 @@ html body.ag2:not(#_):not(#__) #movingDivs > .drawer-content:not(#floatingPrompt
 
     /* the list scrolls above the tab bar */
     html body.ag2.ag2-phone:not(#_):not(#__) #ag2-sidebar .ag2-side-list {
-        padding: 0 8px calc(var(--ag2-ph-bottom) + 84px);
+        padding: 6px 8px calc(var(--ag2-ph-bottom) + 84px);
         overscroll-behavior: contain;
-        /* 64px tabbar, with a 16px fade above it; existing 84px padding clears both. */
-        -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - var(--ag2-ph-bottom) - 80px), transparent calc(100% - var(--ag2-ph-bottom) - 64px));
-        mask-image: linear-gradient(to bottom, #000 calc(100% - var(--ag2-ph-bottom) - 80px), transparent calc(100% - var(--ag2-ph-bottom) - 64px));
+        /* 64px tabbar, with a 16px fade above it and a soft 10px top fade; 84px padding clears both. */
+        -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 10px, #000 calc(100% - var(--ag2-ph-bottom) - 80px), transparent calc(100% - var(--ag2-ph-bottom) - 64px));
+        mask-image: linear-gradient(to bottom, transparent 0, #000 10px, #000 calc(100% - var(--ag2-ph-bottom) - 80px), transparent calc(100% - var(--ag2-ph-bottom) - 64px));
     }
 
     html body.ag2.ag2-phone:not(#_):not(#__) #ag2-sidebar .ag2-sec {
