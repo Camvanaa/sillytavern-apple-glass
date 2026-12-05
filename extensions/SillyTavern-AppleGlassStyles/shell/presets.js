@@ -39,7 +39,7 @@ export function mount() {
     native.append(button);
     native.closest('#openai_api-presets').classList.add('ag2-preset-enhanced');
     cleanup = () => {
-        if (document.getElementById('ag2-preset-menu')) closeMenu();
+        if (document.getElementById('ag2-preset-menu')) closeMenu({ instant: true, restoreFocus: false });
         button.removeEventListener('click', show);
         button.remove();
         native.closest('#openai_api-presets')?.classList.remove('ag2-preset-enhanced');

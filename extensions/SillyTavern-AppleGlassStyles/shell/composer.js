@@ -126,7 +126,7 @@ export function mount() {
 // menu). CSS honours those hides; here the row and the ghost follow what is left visible.
 // Only #send_form's children and the bars are observed, never the textarea's inline style.
 const BARS = ':scope > #qr--bar, :scope > #qr-bar';
-let qrMo = null, qrRaf = 0, qrBootTimer = 0;
+let qrMo = null, bodyMo = null, qrRaf = 0, qrBootTimer = 0;
 
 function capsuleShown(cap, bar) {
     for (let n = cap; n && n !== bar; n = n.parentElement) {
@@ -135,7 +135,19 @@ function capsuleShown(cap, bar) {
     return true;
 }
 
-function syncQr() {
+function inChatView() {
+    if (!flag.has('ag2-ready')) return false;
+    const c = ctx();
+    if (c.characterId === undefined && !c.groupId) return false;
+    if (document.body.classList.contains('ag2-phone') && document.body.dataset.ag2Ph !== 'chat') return false;
+    return true;
+}
+
+function clearQrBootTimer() {
+    if (qrBootTimer) { clearTimeout(qrBootTimer); qrBootTimer = 0; }
+}
+
+export function syncQr() {
     qrRaf = 0;
     const form = document.getElementById('send_form');
     if (!form) return;
@@ -150,25 +162,40 @@ function syncQr() {
     }
     form.toggleAttribute('data-ag2-qr', any);
     if (any) {
-        if (qrBootTimer) { clearTimeout(qrBootTimer); qrBootTimer = 0; }
+        clearQrBootTimer();
         form.removeAttribute('data-ag2-qr-boot');
         if (local.get('hadQr') !== 1) local.set('hadQr', 1);
-    } else if (!form.hasAttribute('data-ag2-qr-boot') && flag.has('ag2-ready')) {
-        if (local.get('hadQr') !== 0) local.set('hadQr', 0);
+        return;
+    }
+    if (!inChatView()) {
+        // Still under splash, on Welcome, or on phone list: keep the reservation armed
+        // and never start the timeout or wipe `hadQr` before entering an active chat.
+        clearQrBootTimer();
+        if (local.get('hadQr') === 1 && !form.hasAttribute('data-ag2-qr-boot')) {
+            form.setAttribute('data-ag2-qr-boot', '');
+        }
+        return;
+    }
+    if (form.hasAttribute('data-ag2-qr-boot')) {
+        if (!qrBootTimer) {
+            qrBootTimer = setTimeout(() => {
+                qrBootTimer = 0;
+                const f = document.getElementById('send_form');
+                if (f && !f.hasAttribute('data-ag2-qr') && inChatView()) {
+                    f.removeAttribute('data-ag2-qr-boot');
+                    local.set('hadQr', 0);
+                }
+            }, 4500);
+        }
+    } else if (local.get('hadQr') !== 0) {
+        local.set('hadQr', 0);
     }
 }
 
 function watchQr(form) {
     if (local.get('hadQr') === 1 && !form.hasAttribute('data-ag2-qr')) {
-        // Reserve one QR row until late-mounting QR capsules arrive (or timeout if disabled).
+        // Reserve one QR row until late-mounting QR capsules arrive once in a chat view.
         form.setAttribute('data-ag2-qr-boot', '');
-        qrBootTimer = setTimeout(() => {
-            qrBootTimer = 0;
-            if (!form.hasAttribute('data-ag2-qr')) {
-                form.removeAttribute('data-ag2-qr-boot');
-                local.set('hadQr', 0);
-            }
-        }, 4500);
     }
     const soon = () => { if (!qrRaf) qrRaf = requestAnimationFrame(syncQr); };
     const observeBars = () => {
@@ -182,15 +209,18 @@ function watchQr(form) {
         if (records.some(r => r.target === form)) observeBars();
         soon();
     });
+    bodyMo = new MutationObserver(soon);
+    bodyMo.observe(document.body, { attributes: true, attributeFilter: ['data-ag2-ready', 'data-ag2-ph', 'data-ag2-welcome'] });
     observeBars();
     syncQr();
     cleanups.push(() => {
         qrMo?.disconnect();
         qrMo = null;
+        bodyMo?.disconnect();
+        bodyMo = null;
         if (qrRaf) cancelAnimationFrame(qrRaf);
         qrRaf = 0;
-        if (qrBootTimer) clearTimeout(qrBootTimer);
-        qrBootTimer = 0;
+        clearQrBootTimer();
         form.removeAttribute('data-ag2-qr');
         form.removeAttribute('data-ag2-qr-boot');
         for (const bar of form.querySelectorAll('#qr--bar, #qr-bar')) bar.removeAttribute('data-ag2-qr-empty');

@@ -74,7 +74,7 @@ export function positionPopover(el, anchor, { side = 'bottom', gap = 6 } = {}) {
     return { x, y, width: mw, height: mh };
 }
 
-export function closeMenu({ instant = false } = {}) {
+export function closeMenu({ instant = false, restoreFocus = true } = {}) {
     if (instant) flushLeaving();
     if (!current) return false;
     const c = current;
@@ -85,7 +85,7 @@ export function closeMenu({ instant = false } = {}) {
     window.removeEventListener('blur', c.onClose);
     c.anchor?.setAttribute?.('aria-expanded', 'false');
     try { c.opt.onClose?.(); } catch { /* ignore */ }
-    if (c.restoreFocus && document.activeElement?.closest?.('.ag2-menu') == null) c.restoreFocus.focus?.({ preventScroll: true });
+    if (restoreFocus && c.restoreFocus && document.activeElement?.closest?.('.ag2-menu') == null) c.restoreFocus.focus?.({ preventScroll: true });
 
     const el = c.el;
     if (instant || document.hidden || flag.has('ag2-instant') || !el.isConnected) {

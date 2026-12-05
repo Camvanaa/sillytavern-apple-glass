@@ -200,7 +200,7 @@ export function mount() {
         list.removeEventListener('input', scheduleRender);
         list.removeEventListener('change', scheduleRender);
         list.removeEventListener('click', onClick);
-        if (document.getElementById('ag2-worldbook-menu') || document.getElementById('ag2-wi-entry-menu')) closeMenu();
+        if (document.getElementById('ag2-worldbook-menu') || document.getElementById('ag2-wi-entry-menu')) closeMenu({ instant: true, restoreFocus: false });
         for (const { button, open, actions, menu, labels } of summaries.values()) {
             button.removeEventListener('click', open);
             actions.removeEventListener('click', menu);

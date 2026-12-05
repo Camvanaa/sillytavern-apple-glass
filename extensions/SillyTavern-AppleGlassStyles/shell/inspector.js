@@ -211,7 +211,7 @@ export function unmount() {
     activeDragCleanup?.();
     if (!mounted) return;
     mounted = false;
-    closeMenu();
+    closeMenu({ instant: true, restoreFocus: false });
     for (const [t, fn] of listeners) { try { ctx().eventSource.removeListener(t, fn); } catch { /* */ } }
     listeners = [];
     observers.forEach(o => o.disconnect());

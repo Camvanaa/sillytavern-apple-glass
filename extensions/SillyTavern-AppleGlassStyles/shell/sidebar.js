@@ -81,7 +81,7 @@ export function mount(shell, api) {
     const list = root.querySelector('.ag2-side-list');
     list.addEventListener('click', onListClick);
     list.addEventListener('contextmenu', onListContext);
-    longPress(list);
+    cancelPress = longPress(list);
     rowKeys(list);
     // A refresh 1.5s after a message re-sorts the list (the active chat moves to the top).
     // While a mouse is over the rows that would move the row about to be clicked: hold the
@@ -98,6 +98,8 @@ export function mount(shell, api) {
 }
 
 export function unmount() {
+    cancelPress?.();
+    cancelPress = null;
     root?.remove();
     root = null;
     recent = [];
@@ -432,6 +434,7 @@ async function onListClick(ev) {
  * click that follows the release is swallowed (it would open the chat under the menu).
  */
 let pressAt = 0;
+let cancelPress = null;
 function longPress(list) {
     let timer = 0, start = null, fired = false, pressRow = null;
     const cancel = () => {
@@ -466,11 +469,13 @@ function longPress(list) {
         e.preventDefault();
         e.stopImmediatePropagation();
     }, true);
+    return cancel;
 }
 
 function onListContext(ev) {
     const row = ev.target.closest('.ag2-chat-row');
     if (!row) return;
+    cancelPress?.();
     ev.preventDefault();
     if (ev.pointerType === 'touch') { // Android's long-press contextmenu
         if (Date.now() - pressAt < 800) return; // the touch long-press already opened it

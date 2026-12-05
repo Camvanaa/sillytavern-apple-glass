@@ -132,7 +132,7 @@ export function enable({ appReady = false } = {}) {
         const refreshRecent = debounced(() => sidebar.refresh(), 250);
         const refreshSoon = debounced(() => sidebar.refresh(), 1500);
         listen(E.APP_READY, safe(onReady));
-        listen(E.CHAT_CHANGED, safe(() => { chrome.updateTitle(); updateWelcome(); sidebar.render(); refreshRecent(); decorateSoon(); composer.syncText(); }));
+        listen(E.CHAT_CHANGED, safe(() => { chrome.updateTitle(); updateWelcome(); sidebar.render(); refreshRecent(); decorateSoon(); composer.syncText(); composer.syncQr(); }));
         for (const t of [E.MESSAGE_SWIPED, E.MESSAGE_UPDATED, E.MESSAGE_EDITED, E.MESSAGE_RECEIVED, E.MESSAGE_DELETED,
             E.MORE_MESSAGES_LOADED, E.CHARACTER_MESSAGE_RENDERED, E.USER_MESSAGE_RENDERED]) if (t) listen(t, decorateSoon);
         for (const t of [E.ONLINE_STATUS_CHANGED, E.CHATCOMPLETION_MODEL_CHANGED, E.CHATCOMPLETION_SOURCE_CHANGED,
@@ -202,6 +202,7 @@ async function onReady() {
     sidebar.updateFooter();
     chrome.updateTitle();
     composer.updateModel();
+    composer.syncQr();
     reading.decorate();
     updateWelcome();
     if (flag.has('ag2-welcome')) chrome.renderWelcome();
@@ -402,7 +403,7 @@ export function disable({ reload = true } = {}) {
     try { general.unmount(); } catch { /* */ }
     try { paletteModule()?.unmount(); } catch { /* */ }
     setShellApi(null);
-    try { closeMenu(); } catch { /* */ }
+    try { closeMenu({ instant: true, restoreFocus: false }); } catch { /* */ }
     try { settingsModule()?.unmount(); } catch { /* */ }
     try { resetInspectorMotion(); } catch { /* */ }
     try { inspectorModule()?.unmount(); } catch { /* */ }
@@ -414,7 +415,7 @@ export function disable({ reload = true } = {}) {
     try { reading.undecorate(); } catch { /* */ }
     shell?.remove();
     shell = null;
-    document.querySelectorAll('[id^="ag2-"]').forEach(n => n.remove());
+    document.querySelectorAll('[id^="ag2-"], .ag2-menu, .ag2-menu-out').forEach(n => n.remove());
     document.body.classList.remove(...BODY_CLASSES);
     for (const name of BODY_FLAGS) flag.set(name, false);
     // Messages carry the patched template (copy / branch in the action row): reload so they

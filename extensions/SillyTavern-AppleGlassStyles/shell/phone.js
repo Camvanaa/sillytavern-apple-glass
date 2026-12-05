@@ -133,7 +133,7 @@ export function mount(shell) {
 export function unmount() {
     if (!mounted) return;
     mounted = false;
-    closeMenu();
+    closeMenu({ instant: true, restoreFocus: false });
     off.forEach(f => { try { f(); } catch { /* */ } });
     off = [];
     nodes.forEach(n => n.remove());
