@@ -1284,6 +1284,17 @@ html body.ag2 :is(#ag2-shell, #ag2-layer) :is(.ag2-menu, .ag2-menu-out) {
         opacity: 0;
         transform: scale(0.95);
     }
+    html body.ag2.reduced-motion :is(#ag2-shell, #ag2-layer) .ag2-menu {
+        transform: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    @starting-style {
+        html body.ag2 :is(#ag2-shell, #ag2-layer) .ag2-menu {
+            transform: none;
+        }
+    }
 }
 
 html body.ag2 :is(#ag2-shell, #ag2-layer) :is(.ag2-menu, .ag2-menu-out) > * {
@@ -15286,14 +15297,25 @@ html body.ag2[data-ag2-scheme="light"] .littlewhitebox .template-replacer-status
 html body.ag2[data-ag2-scheme="light"] .littlewhitebox .dark-number-input { background-color: var(--ag2-f4) !important; }
 
 /* == 14 · Accessibility (reduced motion) == */
-/* ST adds body.reduced-motion for its own switch AND the OS setting; the media
-   query covers the moment before ST has run. Zeroing the duration tokens covers
-   every AG2 rule; the catch-all covers ST and third-party CSS. 0.01ms (not 0)
-   so transitionend / animationend still fire. */
+/* [B1] Gentler reduced motion (Apple HIG / apple-design §14): drop spatial movement
+   (translate, scale, rotate, bounce, loops) and cap unknown ST/3rd-party animations,
+   while preserving calm <=200ms opacity/color transitions and crossfades. */
+@keyframes ag2-rm-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes ag2-rm-out {
+    from { opacity: 1; }
+    to { opacity: 0; }
+}
+
 html body.ag2.reduced-motion:not(#_):not(#__) {
-    --ag2-dur-press: 0.01ms;
-    --ag2-dur: 0.01ms;
-    --ag2-dur-panel: 0.01ms;
+    --ag2-dur-press: 90ms;
+    --ag2-dur-hover: 120ms;
+    --ag2-dur-exit: 140ms;
+    --ag2-dur: 160ms;
+    --ag2-dur-panel: 160ms;
 }
 
 html body.ag2.reduced-motion:not(#_):not(#__) *,
@@ -15304,13 +15326,79 @@ html body.ag2.reduced-motion:not(#_):not(#__) *::after {
     animation-duration: 0.01ms !important;
     animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+}
+
+/* Opacity-only enters/exits and calm hover/press color transitions under ST reduced-motion */
+html body.ag2.reduced-motion:not(#_):not(#__):not(#___) :is(#ag2-set-dim, #ag2-settings, #ag2-settings .ag2-set-page, #floatingPrompt, #cfgConfig, #logprobsViewer, dialog.popup:not(.popup--animation-none)[opening]) {
+    animation: ag2-rm-in var(--ag2-dur) ease !important;
+}
+
+html body.ag2.reduced-motion:not(#_):not(#__):not(#___) dialog.popup:not(.popup--animation-none)[opening]::backdrop {
+    animation: ag2-rm-in var(--ag2-dur) ease !important;
+}
+
+html body.ag2.reduced-motion:not(#_):not(#__):not(#___) dialog.popup:not(.popup--animation-none)[closing],
+html body.ag2.reduced-motion:not(#_):not(#__):not(#___) dialog.popup:not(.popup--animation-none)[closing]::backdrop {
+    animation: ag2-rm-out var(--ag2-dur-exit) ease forwards !important;
+}
+
+html body.ag2.reduced-motion[data-ag2-set-open]:not(#_):not(#__):not(#___) #top-settings-holder .drawer-content.openDrawer {
+    animation: ag2-rm-in var(--ag2-dur) ease !important;
+}
+
+html body.ag2.reduced-motion:not(#_):not(#__):not(#___) :is(#ag2-shell, #ag2-layer) :is(.ag2-menu, .ag2-menu-out) {
+    transition: opacity var(--ag2-dur) ease !important;
+}
+
+html body.ag2.reduced-motion:not(#_):not(#__):not(#___) #extensionsMenu {
+    scale: 1 !important;
+    transition: none !important;
+}
+
+html body.ag2.reduced-motion.ag2-phone:not(#_):not(#__):not(#___) #ag2-ph-more > span {
+    transform: none !important;
+    transition: opacity var(--ag2-dur) ease !important;
+}
+
+html body.ag2.reduced-motion:not(#_):not(#__):not(#___) :is(
+    #ag2-shell .ag2-ib, #ag2-shell .ag2-btn, #ag2-shell .ag2-search, #ag2-shell .ag2-seg > button,
+    #ag2-shell .ag2-row, #ag2-shell .ag2-tool, #ag2-shell .ag2-wel-card, #ag2-shell .ag2-ph-round,
+    #ag2-settings .ag2-set-item, #ag2-settings .ag2-set-close, #ag2-settings .ag2-set-btn, #ag2-settings .ag2-switch,
+    #right-nav-panel .ag2-insp-actions > button, #right-nav-panel .ag2-insp-row,
+    #send_form #ag2-plus, #send_form #ag2-model, #send_form #send_but, #send_form #mes_stop,
+    #leftSendForm > :not(#ag2-plus), #rightSendForm > :not(#ag2-model):not(#send_but):not(#mes_stop),
+    #chat .mes .mes_buttons, #chat .mes .mes_button, #chat .mes .mes_btn,
+    dialog.popup .popup-controls .menu_button
+) {
+    transition-property: opacity, background-color, color, border-color !important;
+    transition-duration: var(--ag2-dur-hover) !important;
+}
+
+html body.ag2.reduced-motion:not(#_):not(#__):not(#___) :is(
+    #ag2-shell .ag2-ib, #ag2-shell .ag2-btn, #ag2-shell .ag2-tool, #ag2-shell .ag2-wel-card, #ag2-shell .ag2-ph-round,
+    #ag2-settings .ag2-set-close, #ag2-settings .ag2-set-btn, #right-nav-panel .ag2-insp-actions > button,
+    #send_form #ag2-plus, #send_form #ag2-model, #send_form #send_but, #send_form #mes_stop,
+    #leftSendForm > :not(#ag2-plus), #rightSendForm > :not(#ag2-model):not(#send_but):not(#mes_stop),
+    #chat .mes .mes_button, #chat .mes .mes_btn, dialog.popup .popup-controls .menu_button
+):active {
+    transform: none !important;
+    transition-duration: var(--ag2-dur-press) !important;
+}
+
+html:has(> body.ag2.reduced-motion)::view-transition-old(root),
+html:has(> body.ag2.reduced-motion)::view-transition-new(root) {
+    animation-duration: 160ms;
+    animation-timing-function: ease;
 }
 
 @media (prefers-reduced-motion: reduce) {
     html body.ag2:not(#_):not(#__) {
-        --ag2-dur-press: 0.01ms;
-        --ag2-dur: 0.01ms;
-        --ag2-dur-panel: 0.01ms;
+        --ag2-dur-press: 90ms;
+        --ag2-dur-hover: 120ms;
+        --ag2-dur-exit: 140ms;
+        --ag2-dur: 160ms;
+        --ag2-dur-panel: 160ms;
     }
 
     html body.ag2:not(#_):not(#__) *,
@@ -15321,5 +15409,68 @@ html body.ag2.reduced-motion:not(#_):not(#__) *::after {
         animation-duration: 0.01ms !important;
         animation-delay: 0s !important;
         animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+    }
+
+    html body.ag2:not(#_):not(#__):not(#___) :is(#ag2-set-dim, #ag2-settings, #ag2-settings .ag2-set-page, #floatingPrompt, #cfgConfig, #logprobsViewer, dialog.popup:not(.popup--animation-none)[opening]) {
+        animation: ag2-rm-in var(--ag2-dur) ease !important;
+    }
+
+    html body.ag2:not(#_):not(#__):not(#___) dialog.popup:not(.popup--animation-none)[opening]::backdrop {
+        animation: ag2-rm-in var(--ag2-dur) ease !important;
+    }
+
+    html body.ag2:not(#_):not(#__):not(#___) dialog.popup:not(.popup--animation-none)[closing],
+    html body.ag2:not(#_):not(#__):not(#___) dialog.popup:not(.popup--animation-none)[closing]::backdrop {
+        animation: ag2-rm-out var(--ag2-dur-exit) ease forwards !important;
+    }
+
+    html body.ag2[data-ag2-set-open]:not(#_):not(#__):not(#___) #top-settings-holder .drawer-content.openDrawer {
+        animation: ag2-rm-in var(--ag2-dur) ease !important;
+    }
+
+    html body.ag2:not(#_):not(#__):not(#___) :is(#ag2-shell, #ag2-layer) :is(.ag2-menu, .ag2-menu-out) {
+        transition: opacity var(--ag2-dur) ease !important;
+    }
+
+    html body.ag2:not(#_):not(#__):not(#___) #extensionsMenu {
+        scale: 1 !important;
+        transition: none !important;
+    }
+
+    html body.ag2.ag2-phone:not(#_):not(#__):not(#___) #ag2-ph-more > span {
+        transform: none !important;
+        transition: opacity var(--ag2-dur) ease !important;
+    }
+
+    html body.ag2:not(#_):not(#__):not(#___) :is(
+        #ag2-shell .ag2-ib, #ag2-shell .ag2-btn, #ag2-shell .ag2-search, #ag2-shell .ag2-seg > button,
+        #ag2-shell .ag2-row, #ag2-shell .ag2-tool, #ag2-shell .ag2-wel-card, #ag2-shell .ag2-ph-round,
+        #ag2-settings .ag2-set-item, #ag2-settings .ag2-set-close, #ag2-settings .ag2-set-btn, #ag2-settings .ag2-switch,
+        #right-nav-panel .ag2-insp-actions > button, #right-nav-panel .ag2-insp-row,
+        #send_form #ag2-plus, #send_form #ag2-model, #send_form #send_but, #send_form #mes_stop,
+        #leftSendForm > :not(#ag2-plus), #rightSendForm > :not(#ag2-model):not(#send_but):not(#mes_stop),
+        #chat .mes .mes_buttons, #chat .mes .mes_button, #chat .mes .mes_btn,
+        dialog.popup .popup-controls .menu_button
+    ) {
+        transition-property: opacity, background-color, color, border-color !important;
+        transition-duration: var(--ag2-dur-hover) !important;
+    }
+
+    html body.ag2:not(#_):not(#__):not(#___) :is(
+        #ag2-shell .ag2-ib, #ag2-shell .ag2-btn, #ag2-shell .ag2-tool, #ag2-shell .ag2-wel-card, #ag2-shell .ag2-ph-round,
+        #ag2-settings .ag2-set-close, #ag2-settings .ag2-set-btn, #right-nav-panel .ag2-insp-actions > button,
+        #send_form #ag2-plus, #send_form #ag2-model, #send_form #send_but, #send_form #mes_stop,
+        #leftSendForm > :not(#ag2-plus), #rightSendForm > :not(#ag2-model):not(#send_but):not(#mes_stop),
+        #chat .mes .mes_button, #chat .mes .mes_btn, dialog.popup .popup-controls .menu_button
+    ):active {
+        transform: none !important;
+        transition-duration: var(--ag2-dur-press) !important;
+    }
+
+    html:has(> body.ag2)::view-transition-old(root),
+    html:has(> body.ag2)::view-transition-new(root) {
+        animation-duration: 160ms;
+        animation-timing-function: ease;
     }
 }

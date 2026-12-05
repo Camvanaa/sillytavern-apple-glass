@@ -528,30 +528,40 @@ async function runInspectorClose(p, { fromDy = null, velocity = 0 } = {}) {
         let lastExit = null;
         let lastDimExit = null;
         const dimEl = document.getElementById('ag2-insp-dim');
-        if (p.classList.contains('openDrawer') && flag.has('ag2-insp-open') && !moveless()) {
-            // Exit (DESIGN §7, choreograph): capture live translate so closing mid-open
-            // transitions cleanly without snapping; the chat takes the room at once (FLIP)
-            // while the panel slides out — right on desktop, down on phones.
-            const liveTr = fromDy != null ? `0 ${fromDy}px` : getComputedStyle(p).translate;
-            const from = liveTr && liveTr !== 'none' ? liveTr : '0 0';
+        if (p.classList.contains('openDrawer') && flag.has('ag2-insp-open') && !flag.has('ag2-instant') && !document.hidden) {
+            // Exit (DESIGN §7, choreograph): under reduced motion, fade out gently (opacity only,
+            // <=160ms, zero translation); otherwise slide out while the chat takes its room (FLIP).
             if (opening) { opening.anim?.cancel(); opening.dimAnim?.cancel(); opening = null; }
             const phone = !isDesktop();
-            const h = p.offsetHeight || window.innerHeight;
-            let dur = MOTION.dur;
-            let fromDimOp = 1;
-            if (phone) {
-                const y = fromDy != null ? fromDy : (parseFloat(from.split(' ')[1]) || 0);
-                const rem = Math.max(0, h - Math.max(0, y));
-                dur = fromDy != null
-                    ? releaseDuration(rem, velocity, MOTION.dur)
-                    : (y > 0 && h > 0 ? Math.max(90, Math.round(MOTION.dur * Math.max(0.25, 1 - y / h))) : MOTION.dur);
-                fromDimOp = dimEl ? (parseFloat(getComputedStyle(dimEl).opacity) || 0) : 0;
+            let anim, dimAnim = null, dur;
+            if (reducedMotion()) {
+                dur = MOTION.exit;
+                const fromOp = parseFloat(getComputedStyle(p).opacity) || 1;
+                anim = p.animate([{ opacity: fromOp }, { opacity: 0 }], { duration: dur, easing: 'ease', fill: 'forwards' });
+                if (phone && dimEl && !dimEl.hidden) {
+                    const dOp = parseFloat(getComputedStyle(dimEl).opacity) || 1;
+                    dimAnim = dimEl.animate([{ opacity: dOp }, { opacity: 0 }], { duration: dur, easing: 'ease', fill: 'forwards' });
+                }
+            } else {
+                const liveTr = fromDy != null ? `0 ${fromDy}px` : getComputedStyle(p).translate;
+                const from = liveTr && liveTr !== 'none' ? liveTr : '0 0';
+                const h = p.offsetHeight || window.innerHeight;
+                dur = MOTION.dur;
+                let fromDimOp = 1;
+                if (phone) {
+                    const y = fromDy != null ? fromDy : (parseFloat(from.split(' ')[1]) || 0);
+                    const rem = Math.max(0, h - Math.max(0, y));
+                    dur = fromDy != null
+                        ? releaseDuration(rem, velocity, MOTION.dur)
+                        : (y > 0 && h > 0 ? Math.max(90, Math.round(MOTION.dur * Math.max(0.25, 1 - y / h))) : MOTION.dur);
+                    fromDimOp = dimEl ? (parseFloat(getComputedStyle(dimEl).opacity) || 0) : 0;
+                }
+                anim = p.animate([{ translate: from }, { translate: phone ? '0 100%' : 'calc(100% + 24px) 0' }],
+                    { duration: dur, easing: MOTION.sheet, fill: 'forwards' });
+                dimAnim = phone && dimEl && !dimEl.hidden
+                    ? dimEl.animate([{ opacity: fromDimOp }, { opacity: 0 }], { duration: dur, easing: MOTION.sheet, fill: 'forwards' })
+                    : null;
             }
-            const anim = p.animate([{ translate: from }, { translate: phone ? '0 100%' : 'calc(100% + 24px) 0' }],
-                { duration: dur, easing: MOTION.sheet, fill: 'forwards' });
-            const dimAnim = phone && dimEl && !dimEl.hidden
-                ? dimEl.animate([{ opacity: fromDimOp }, { opacity: 0 }], { duration: dur, easing: MOTION.sheet, fill: 'forwards' })
-                : null;
             const me = closing = { anim, dimAnim };
             slideSheld(() => flag.set('ag2-insp-closing'));
             let done = true;
@@ -588,17 +598,20 @@ let opening = null;     // { anim, dimAnim } while the inspector enters
 let closing = null;     // { anim, dimAnim } while the inspector slides out (reversible)
 let closeFlight = null; // the whole close, slide + ST closing the drawer
 
-/** Interruptible WAAPI entrance on `translate` (same property as exit), synced with phone dim. */
+/** Interruptible WAAPI entrance: translate normally, calm opacity fade under reduced motion. */
 export function animateInspectorOpen(p) {
-    if (!p || moveless() || flag.has('ag2-insp-boot')) return;
+    if (!p || flag.has('ag2-instant') || document.hidden || flag.has('ag2-insp-boot')) return;
     if (opening) { opening.anim?.cancel(); opening.dimAnim?.cancel(); opening = null; }
     const phone = !isDesktop();
-    const from = phone ? '0 100%' : '16px 0';
-    const anim = p.animate([{ translate: from }, { translate: '0 0' }],
-        { duration: MOTION.panel, easing: MOTION.sheet });
+    const rm = reducedMotion();
+    const dur = rm ? MOTION.dur : MOTION.panel;
+    const easing = rm ? 'ease' : MOTION.sheet;
+    const anim = rm
+        ? p.animate([{ opacity: 0 }, { opacity: 1 }], { duration: dur, easing })
+        : p.animate([{ translate: phone ? '0 100%' : '16px 0' }, { translate: '0 0' }], { duration: dur, easing });
     const dimEl = phone ? document.getElementById('ag2-insp-dim') : null;
     const dimAnim = dimEl && !dimEl.hidden
-        ? dimEl.animate([{ opacity: 0 }, { opacity: 1 }], { duration: MOTION.panel, easing: MOTION.sheet })
+        ? dimEl.animate([{ opacity: 0 }, { opacity: 1 }], { duration: dur, easing })
         : null;
     const me = opening = { anim, dimAnim };
     const clear = () => { if (opening === me) opening = null; };

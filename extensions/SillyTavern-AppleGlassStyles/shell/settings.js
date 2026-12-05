@@ -161,8 +161,28 @@ async function phoneMotion(kind, nodes, valid = () => true) {
     interrupted.clear();
     if (!phoneMode || !valid()) return;
     document.body.dataset.ag2SetMotion = kind;
-    if (reducedMotion()) return;
     if (document.hidden) return;
+    if (reducedMotion()) {
+        // [B1] Gentler reduced motion: drop slide translation, keep <=160ms opacity crossfade.
+        const out = kind === 'down' || kind === 'pop';
+        const duration = out ? MOTION.exit : MOTION.dur;
+        const fromOp = out ? 1 : 0;
+        const toOp = out ? 0 : 1;
+        const animations = nodes.map(node => node.animate([{ opacity: fromOp }, { opacity: toOp }], { duration, easing: 'ease', fill: 'both' }));
+        if (dim && !dim.hidden && (kind === 'down' || kind === 'up')) {
+            animations.push(dim.animate([{ opacity: fromOp }, { opacity: toOp }], { duration, easing: 'ease', fill: 'both' }));
+        }
+        for (const a of animations) pageAnimations.add(a);
+        const release = () => { for (const a of animations) { a.cancel(); pageAnimations.delete(a); } };
+        let timer = 0;
+        await Promise.race([
+            Promise.all(animations.map(a => a.finished.catch(() => {}))),
+            new Promise(resolve => { timer = setTimeout(resolve, duration + 160); }),
+        ]);
+        clearTimeout(timer);
+        release();
+        return;
+    }
     const width = root?.getBoundingClientRect().width || innerWidth;
     const from = kind === 'up' ? `0 ${innerHeight}px` : kind === 'push' ? `${width}px 0` : kind === 'list' ? `${-width * .12}px 0` : '0 0';
     const to = kind === 'pop' ? `${width}px 0` : kind === 'down' ? `0 ${innerHeight}px` : '0 0';
@@ -880,7 +900,7 @@ function settleDrag(from, dismiss, v = 0) {
     if (reducedMotion()) {
         sheetOffset();
         flag.set('ag2-sheet-drag', false);
-        if (dismiss) close({ motion: false });
+        if (dismiss) close({ motion: true });
         return;
     }
     const to = dismiss ? Math.max(from, innerHeight) : 0;
@@ -1023,13 +1043,13 @@ export async function close({ motion = true } = {}) {
     if (phoneMode && motion && !phoneEntry) {
         await phoneMotion('down', [root, ...openPanels().map(id => document.getElementById(id))], () => ticket === intent && !isOpenNow && !!root);
         if (ticket !== intent || isOpenNow || !root) return;
-    } else if (!phoneMode && motion && !reducedMotion() && !document.hidden && !root.hidden) {
-        // The window used to vanish at once: fade it (with its ST page and the dim) and let it
-        // settle back to 0.985, 160ms — shorter than the 280ms entry (§7).
-        const o = { duration: 160, easing: MOTION.ease, fill: 'forwards' };
+    } else if (!phoneMode && motion && !document.hidden && !root.hidden) {
+        // Desktop close: 160ms fade+scale normally; 140ms opacity-only fade under reduced motion.
+        const rm = reducedMotion();
+        const o = { duration: rm ? MOTION.exit : 160, easing: rm ? 'ease' : MOTION.ease, fill: 'forwards' };
         dropExit();
         const mine = exitAnims = [
-            root.animate([{ opacity: 1, scale: 1 }, { opacity: 0, scale: 0.985 }], o),
+            root.animate(rm ? [{ opacity: 1 }, { opacity: 0 }] : [{ opacity: 1, scale: 1 }, { opacity: 0, scale: 0.985 }], o),
             ...openPanels().map(id => document.getElementById(id)).filter(Boolean).map(n => n.animate([{ opacity: 1 }, { opacity: 0 }], o)),
             ...(dim ? [dim.animate([{ opacity: 1 }, { opacity: 0 }], o)] : []),
         ];
@@ -1271,7 +1291,7 @@ function renderLook(body) {
                     ${Object.entries(META_TEXT).map(([v, [n]]) => `<option value="${v}">${n}</option>`).join('')}
                 </select>${icon('chevron-down', 13)}</span>
             </div>
-            ${sw('reduced', '减少动态效果', '跟随系统设置；开启后关闭所有过渡和动画')}
+            ${sw('reduced', '减少动态效果', '跟随系统设置；开启后去掉位移与缩放，仅保留柔和淡入淡出')}
             ${sw('glass', '毛玻璃', GLASS_SUB)}
         </div>`;
     syncLook(body);

@@ -88,7 +88,7 @@ export function closeMenu({ instant = false } = {}) {
     if (c.restoreFocus && document.activeElement?.closest?.('.ag2-menu') == null) c.restoreFocus.focus?.({ preventScroll: true });
 
     const el = c.el;
-    if (instant || document.hidden || flag.has('ag2-instant') || reducedMotion() || !el.isConnected) {
+    if (instant || document.hidden || flag.has('ag2-instant') || !el.isConnected) {
         el.remove();
         return true;
     }
@@ -96,6 +96,7 @@ export function closeMenu({ instant = false } = {}) {
     const cs = getComputedStyle(el);
     const fromOp = cs.opacity || '1';
     const fromTr = cs.transform && cs.transform !== 'none' ? cs.transform : 'none';
+    const rm = reducedMotion();
     if (el.id === 'ag2-message-actions') el.classList.add('ag2-msg-menu');
     el.removeAttribute('id');
     el.removeAttribute('role');
@@ -106,8 +107,8 @@ export function closeMenu({ instant = false } = {}) {
     el.style.pointerEvents = 'none';
     const dur = Math.min(120, MOTION.exit);
     const anim = el.animate(
-        [{ opacity: fromOp, transform: fromTr }, { opacity: 0, transform: 'scale(0.96)' }],
-        { duration: dur, easing: MOTION.ease, fill: 'forwards' },
+        rm ? [{ opacity: fromOp }, { opacity: 0 }] : [{ opacity: fromOp, transform: fromTr }, { opacity: 0, transform: 'scale(0.96)' }],
+        { duration: dur, easing: rm ? 'ease' : MOTION.ease, fill: 'forwards' },
     );
     const entry = { el, anim, timer: 0 };
     const cleanup = () => {
