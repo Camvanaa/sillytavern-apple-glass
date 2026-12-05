@@ -433,17 +433,23 @@ async function onListClick(ev) {
  */
 let pressAt = 0;
 function longPress(list) {
-    let timer = 0, start = null, fired = false;
-    const cancel = () => { clearTimeout(timer); timer = 0; start = null; };
+    let timer = 0, start = null, fired = false, pressRow = null;
+    const cancel = () => {
+        clearTimeout(timer); timer = 0; start = null;
+        if (pressRow) { pressRow.classList.remove('ag2-pressing'); pressRow = null; }
+    };
     list.addEventListener('pointerdown', e => {
         if (e.pointerType !== 'touch') return;
         const row = e.target.closest('.ag2-chat-row');
         if (!row) return;
+        cancel();
         fired = false;
         start = { x: e.clientX, y: e.clientY };
-        clearTimeout(timer);
+        pressRow = row;
+        row.classList.add('ag2-pressing');
         timer = setTimeout(() => {
             timer = 0;
+            if (pressRow) { pressRow.classList.remove('ag2-pressing'); pressRow = null; }
             if (Date.now() - pressAt < 800) return; // the native contextmenu already opened it
             fired = true;
             pressAt = Date.now();

@@ -1525,6 +1525,17 @@ html body.ag2 #ag2-shell .ag2-wel-card:active {
 }
 /*ag2-light*/ html body.ag2:where([data-ag2-scheme="light"]) #ag2-shell .ag2-wel-card:active { background: rgba(250, 250, 252, 0.82); }
 
+/* [B4] Welcome cards initial entrance: shrinking stagger (0..125ms), 6px rise, backwards fill
+   so :active scale stays free once settled. Plays once on initial recent load only. */
+@keyframes ag2-wel-in {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: none; }
+}
+
+html body.ag2 #ag2-shell .ag2-wel-card.ag2-wel-enter {
+    animation: ag2-wel-in 220ms var(--ag2-ease) var(--ag2-stagger, 0ms) backwards;
+}
+
 html body.ag2 .ag2-wel-card-head {
     display: flex;
     align-items: center;
@@ -10943,6 +10954,18 @@ html body.ag2:not(#_):not(#__) #movingDivs > .drawer-content:not(#floatingPrompt
     }
     /*ag2-light*/ html body.ag2:where([data-ag2-scheme="light"]).ag2-phone:not(#_):not(#__) #ag2-shell .ag2-row:active { background: rgba(0, 0, 0, 0.04); }
 
+    /* [B4] Touch long-press progressive buildup (480ms hold -> context menu), snappy 150ms release */
+    html body.ag2.ag2-phone:not(#_):not(#__) #ag2-shell .ag2-chat-row {
+        transition: background-color 150ms var(--ag2-ease), transform 150ms var(--ag2-ease);
+    }
+
+    html body.ag2.ag2-phone:not(#_):not(#__) #ag2-shell .ag2-chat-row.ag2-pressing {
+        background: rgba(255, 255, 255, 0.12);
+        transform: scale(0.985);
+        transition: background-color 480ms linear, transform 480ms linear;
+    }
+    /*ag2-light*/ html body.ag2:where([data-ag2-scheme="light"]).ag2-phone:not(#_):not(#__) #ag2-shell .ag2-chat-row.ag2-pressing { background: rgba(0, 0, 0, 0.06); }
+
     html body.ag2.ag2-phone:not(#_):not(#__) #ag2-shell .ag2-row > .ag2-av {
         width: 50px;
         height: 50px;
@@ -15371,6 +15394,15 @@ html body.ag2.reduced-motion.ag2-phone:not(#_):not(#__):not(#___) #ag2-ph-more >
     transition: opacity var(--ag2-dur) ease !important;
 }
 
+html body.ag2.reduced-motion:not(#_):not(#__):not(#___) #ag2-shell .ag2-wel-card.ag2-wel-enter {
+    animation: ag2-rm-in var(--ag2-dur) ease 0ms backwards !important;
+}
+
+html body.ag2.reduced-motion.ag2-phone:not(#_):not(#__):not(#___) #ag2-shell .ag2-chat-row.ag2-pressing {
+    transform: none !important;
+    transition: background-color var(--ag2-dur) ease !important;
+}
+
 html body.ag2.reduced-motion:not(#_):not(#__):not(#___) :is(
     #ag2-shell .ag2-ib, #ag2-shell .ag2-btn, #ag2-shell .ag2-search, #ag2-shell .ag2-seg > button,
     #ag2-shell .ag2-row, #ag2-shell .ag2-tool, #ag2-shell .ag2-wel-card, #ag2-shell .ag2-ph-round,
@@ -15451,6 +15483,15 @@ html:has(> body.ag2.reduced-motion)::view-transition-new(root) {
     html body.ag2.ag2-phone:not(#_):not(#__):not(#___) #ag2-ph-more > span {
         transform: none !important;
         transition: opacity var(--ag2-dur) ease !important;
+    }
+
+    html body.ag2:not(#_):not(#__):not(#___) #ag2-shell .ag2-wel-card.ag2-wel-enter {
+        animation: ag2-rm-in var(--ag2-dur) ease 0ms backwards !important;
+    }
+
+    html body.ag2.ag2-phone:not(#_):not(#__):not(#___) #ag2-shell .ag2-chat-row.ag2-pressing {
+        transform: none !important;
+        transition: background-color var(--ag2-dur) ease !important;
     }
 
     html body.ag2:not(#_):not(#__):not(#___) :is(

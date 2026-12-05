@@ -1348,6 +1348,11 @@ function setSwitch(b, on, disabled) {
     b.disabled = !!disabled;
 }
 
+function popSelection(el) {
+    if (!el || reducedMotion() || document.hidden) return;
+    el.animate([{ scale: 0.94 }, { scale: 1.03, offset: 0.55 }, { scale: 1 }], { duration: 160, easing: MOTION.ease });
+}
+
 function onLookClick(e) {
     const t = e.target;
     const sty = t.closest('.ag2-sty');
@@ -1355,12 +1360,13 @@ function onLookClick(e) {
         // ST stores the value + saves on change; ../index.js applies the style class.
         $('#chat_display').val(sty.dataset.style).trigger('change');
         syncLook();
+        popSelection(sty.querySelector('.ag2-sty-th'));
         return;
     }
     const swatch = t.closest('.ag2-sw');
-    if (swatch) { setAppearance('accent', swatch.dataset.accent); syncLook(); return; }
+    if (swatch) { setAppearance('accent', swatch.dataset.accent); syncLook(); popSelection(swatch); return; }
     const scheme = t.closest('.ag2-sch');
-    if (scheme) { setAppearance('scheme', scheme.dataset.scheme); syncLook(); return; }
+    if (scheme) { setAppearance('scheme', scheme.dataset.scheme); syncLook(); popSelection(scheme.querySelector('.ag2-sch-th')); return; }
     if (t.closest('[data-act="bg"]')) { go('bg'); return; }
     const sw = t.closest('.ag2-switch');
     if (sw && !sw.disabled) {

@@ -10,6 +10,8 @@ import { getRecent, isLoaded, loadError, byLastMes, openRightMenu, row, rowKeys,
 let title = null, tools = null, welcome = null;
 let generating = false;
 let toolsSize = null;
+let welStaggered = false;
+const WEL_DELAYS = [0, 35, 65, 90, 110, 125];
 
 export function mount(shell, api) {
     // Title capsule: [expand-sidebar] [avatar · name / subtitle ⌄]
@@ -88,6 +90,7 @@ export function mount(shell, api) {
 export function unmount() {
     toolsSize?.disconnect();
     toolsSize = null;
+    welStaggered = false;
     title?.style.removeProperty('--ag2-tools-w');
     title?.remove(); tools?.remove(); welcome?.remove();
     title = tools = welcome = null;
@@ -196,16 +199,19 @@ export function renderWelcome() {
     const grid = welcome.querySelector('.ag2-wel-grid');
     const all = getRecent();
     const list = all.slice().sort((a, b) => (b.pinned - a.pinned) || byLastMes(a, b)).slice(0, 6);
+    const animateIn = isLoaded() && list.length > 0 && !welStaggered;
+    if (animateIn) welStaggered = true;
     const frag = document.createDocumentFragment();
-    for (const e of list) {
-        const b = row('ag2-wel-card');
+    list.forEach((e, idx) => {
+        const b = row(animateIn ? 'ag2-wel-card ag2-wel-enter' : 'ag2-wel-card');
+        if (animateIn) b.style.setProperty('--ag2-stagger', `${WEL_DELAYS[idx] ?? 125}ms`);
         b.dataset.idx = String(all.indexOf(e));
         b.title = `${e.name} · ${e.file_name.replace(/\.jsonl$/, '')}`;
         const head = h('span', 'ag2-wel-card-head');
         head.append(avatarEl(e, 32), h('span', 'ag2-row-name', e.name), h('span', 'ag2-row-time', fmtTime(e.last_mes)));
         b.append(head, h('span', 'ag2-wel-card-text', e.text || (e.chat_items ? `${fmtNum(e.chat_items)} 条消息` : '空对话')));
         frag.append(b);
-    }
+    });
     // The list arrives after the splash. Until then, hold the room of last time's cards
     // (or up to 6 ghost cards on a fresh browser) so the greeting and the buttons below
     // don't jump when /api/chats/recent lands.
