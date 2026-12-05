@@ -15,7 +15,7 @@
 //    - data-ag2-model on AI messages (model name for the meta line, CSS ::after)
 //    - data-ag2-time="HH:MM" on `.timestamp` (header shows the short time)
 
-import { ctx, toDate } from './util.js?v=20261204TT22';
+import { ctx, toDate } from './util.js?v=20261204TT23';
 
 const WEEK = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
 const pad = n => String(n).padStart(2, '0');
@@ -65,6 +65,31 @@ function speaker(m) {
     return `${m.is_user ? 'u' : 'c'}:${m.is_system ? 's' : ''}:${m.name ?? ''}:${m.force_avatar ?? ''}`;
 }
 
+/** Tracks `.edit_textarea` strictly on `.smallSysMes` nodes (never normal streamed messages),
+ *  replacing 27 `#chat .mes.smallSysMes:has(.edit_textarea)` CSS selectors with `data-ag2-editing`. */
+let editMo = null;
+let editObserved = new WeakSet();
+function syncReceiptEditing(mes) {
+    if (!mes?.isConnected) return;
+    const editing = !!mes.querySelector('.edit_textarea');
+    if (editing) mes.setAttribute('data-ag2-editing', '');
+    else mes.removeAttribute('data-ag2-editing');
+}
+function watchReceiptEdit(mes) {
+    if (!mes || editObserved.has(mes)) return;
+    if (!editMo) {
+        editMo = new MutationObserver(records => {
+            const seen = new Set();
+            for (const r of records) {
+                const m = r.target.nodeType === 1 ? r.target.closest?.('.mes.smallSysMes') : r.target.parentElement?.closest?.('.mes.smallSysMes');
+                if (m && !seen.has(m)) { seen.add(m); syncReceiptEditing(m); }
+            }
+        });
+    }
+    editObserved.add(mes);
+    editMo.observe(mes, { childList: true, subtree: true });
+}
+
 /** Re-derives ag2-day / ag2-cont / model / short time for every rendered message. */
 export function decorate() {
     const chatEl = document.getElementById('chat');
@@ -72,6 +97,8 @@ export function decorate() {
     const chat = ctx().chat || [];
     const now = new Date();
     let prevKey = null, prevSpeaker = null;
+    const receipts = [];
+    // Pass 1 (write): class / attribute updates without interleaved layout reads.
     for (const el of chatEl.children) {
         if (!el.classList.contains('mes')) continue;
         const m = chat[Number(el.getAttribute('mesid'))];
@@ -85,20 +112,12 @@ export function decorate() {
         setAttr(el, 'data-ag2-model', !m?.is_user && m?.extra?.model ? String(m.extra.model) : null);
         const ts = el.querySelector('.ch_name .timestamp');
         if (ts) setAttr(ts, 'data-ag2-time', d ? `${pad(d.getHours())}:${pad(d.getMinutes())}` : null);
-        // one-line receipts: mark whether the text really truncates, so the “展开” hint
-        // only shows on the ones that do (data-ag2-clamp on .mes_text; CSS draws the hint).
-        // Re-measured on every decorate pass (resize, font-size change, new messages).
-        const txt = el.querySelector('.mes_text');
-        if (txt && el.classList.contains('smallSysMes') && !el.querySelector('.edit_textarea')) {
-            const expanded = el.classList.contains('ag2-ssb-open');
-            const over = expanded || txt.scrollHeight > txt.clientHeight + 1 || txt.scrollWidth > txt.clientWidth + 1;
-            const v = over ? '1' : '0';
-            if (txt.dataset.ag2Clamp !== v) txt.dataset.ag2Clamp = v;
-            setAttr(el, 'data-ag2-clamp', v);
-            txt.setAttribute('tabindex', '0');
-            txt.setAttribute('role', 'button');
-            txt.setAttribute('aria-expanded', String(expanded));
-            txt.title = expanded ? '收起全文' : '点击展开全文';
+        if (el.classList.contains('smallSysMes')) {
+            watchReceiptEdit(el);
+            const editing = !!el.querySelector('.edit_textarea');
+            setAttr(el, 'data-ag2-editing', editing ? '' : null);
+            const txt = el.querySelector('.mes_text');
+            if (txt && !editing) receipts.push([el, txt]);
         }
         prevKey = key;
         prevSpeaker = who;
@@ -109,6 +128,24 @@ export function decorate() {
         const cont = !!next && next.classList.contains('mes') && next.classList.contains('ag2-cont');
         el.classList.toggle('ag2-before-cont', cont);
         el.classList.toggle('ag2-before-receipt', cont && next.classList.contains('smallSysMes'));
+    }
+    // Pass 2 (read): measure all small-system receipts together in one layout flush.
+    if (!receipts.length) return;
+    const measured = receipts.map(([el, txt]) => {
+        const expanded = el.classList.contains('ag2-ssb-open');
+        const over = expanded || txt.scrollHeight > txt.clientHeight + 1 || txt.scrollWidth > txt.clientWidth + 1;
+        return [el, txt, expanded, over ? '1' : '0'];
+    });
+    // Pass 3 (write): apply clamp flags and ARIA state.
+    for (const [el, txt, expanded, v] of measured) {
+        if (txt.dataset.ag2Clamp !== v) txt.dataset.ag2Clamp = v;
+        setAttr(el, 'data-ag2-clamp', v);
+        if (txt.getAttribute('tabindex') !== '0') txt.setAttribute('tabindex', '0');
+        if (txt.getAttribute('role') !== 'button') txt.setAttribute('role', 'button');
+        const expStr = String(expanded);
+        if (txt.getAttribute('aria-expanded') !== expStr) txt.setAttribute('aria-expanded', expStr);
+        const title = expanded ? '收起全文' : '点击展开全文';
+        if (txt.title !== title) txt.title = title;
     }
 }
 
@@ -190,6 +227,9 @@ export function unbindReceipts() {
     if (ssbDown) document.removeEventListener('pointerdown', ssbDown, true);
     ssbResize?.disconnect();
     ssbResize = null;
+    editMo?.disconnect();
+    editMo = null;
+    editObserved = new WeakSet();
     cancelAnimationFrame(ssbFrame);
     ssbBound = ssbDown = ssbKey = null;
     document.querySelectorAll('#chat > .mes.smallSysMes.ag2-ssb-open').forEach(m => m.classList.remove('ag2-ssb-open'));
@@ -203,6 +243,7 @@ export function undecorate() {
         el.removeAttribute('data-ag2-day');
         el.removeAttribute('data-ag2-model');
         el.removeAttribute('data-ag2-clamp');
+        el.removeAttribute('data-ag2-editing');
         const txt = el.querySelector('.mes_text[data-ag2-clamp]');
         if (txt) for (const a of ['data-ag2-clamp', 'role', 'tabindex', 'aria-expanded', 'title']) txt.removeAttribute(a);
         el.querySelector('.timestamp')?.removeAttribute('data-ag2-time');

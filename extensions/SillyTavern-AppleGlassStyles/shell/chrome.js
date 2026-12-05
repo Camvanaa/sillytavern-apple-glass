@@ -1,11 +1,11 @@
 // Apple Glass 2 shell — title capsule, tool capsule, welcome page (DESIGN §5.2, §5.10).
 
-import { icon } from './icons.js?v=20261204TT22';
-import { openMenu } from './menu.js?v=20261204TT22';
-import { ctx, h, guard, thumb, fmtTime, fmtNum, clickSt, openEntry, openSettings, newAssistantChat, setInspector, modCombo, isPhone, isFloatingOpen } from './util.js?v=20261204TT22';
-import { local } from './store.js?v=20261204TT22';
+import { icon } from './icons.js?v=20261204TT23';
+import { openMenu } from './menu.js?v=20261204TT23';
+import { ctx, h, guard, thumb, fmtTime, fmtNum, clickSt, openEntry, openSettings, newAssistantChat, setInspector, modCombo, isPhone, isFloatingOpen } from './util.js?v=20261204TT23';
+import { local } from './store.js?v=20261204TT23';
 import { showBookmarksButtons } from '../../../../bookmarks.js';
-import { getRecent, isLoaded, loadError, byLastMes, openRightMenu, row, rowKeys, avatarEl } from './sidebar.js?v=20261204TT22';
+import { getRecent, isLoaded, loadError, byLastMes, openRightMenu, row, rowKeys, avatarEl } from './sidebar.js?v=20261204TT23';
 
 let title = null, tools = null, welcome = null;
 let generating = false;
@@ -74,9 +74,13 @@ export function mount(shell, api) {
     rowKeys(welcome);
     rowKeys(title); // the title trigger is a two-line div[role=button]
     shell.append(title, tools, welcome);
-    toolsSize = new ResizeObserver(() => {
-        const width = tools?.getBoundingClientRect().width || 0;
-        if (width) shell.style.setProperty('--ag2-tools-w', `${width}px`);
+    toolsSize = new ResizeObserver(entries => {
+        const entry = entries[0];
+        const width = Math.round(entry?.borderBoxSize?.[0]?.inlineSize || entry?.contentRect?.width || 0);
+        if (width && title) {
+            const val = `${width}px`;
+            if (title.style.getPropertyValue('--ag2-tools-w') !== val) title.style.setProperty('--ag2-tools-w', val);
+        }
     });
     toolsSize.observe(tools);
 }
@@ -84,7 +88,7 @@ export function mount(shell, api) {
 export function unmount() {
     toolsSize?.disconnect();
     toolsSize = null;
-    title?.parentElement?.style.removeProperty('--ag2-tools-w');
+    title?.style.removeProperty('--ag2-tools-w');
     title?.remove(); tools?.remove(); welcome?.remove();
     title = tools = welcome = null;
 }

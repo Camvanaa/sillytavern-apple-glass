@@ -8,7 +8,7 @@ import {
     is_send_press, isChatSaving, getThumbnailUrl, user_avatar, online_status,
 } from '../../../../../script.js';
 import { openGroupById, openGroupChat, deleteGroupChatByName, is_group_generating } from '../../../../group-chats.js';
-import { local } from './store.js?v=20261204TT22';
+import { local } from './store.js?v=20261204TT23';
 
 export { doNavbarIconClick, getCurrentChatId, newAssistantChat };
 
@@ -156,10 +156,12 @@ export const SET_PANELS = {
 };
 export const pageOfPanel = id => Object.keys(SET_PANELS).find(k => SET_PANELS[k] === id) || null;
 /** The desktop layout (and so the settings window) applies at ≥1001px. */
-export const isDesktop = () => window.matchMedia('(min-width: 1001px)').matches;
+const desktopMq = window.matchMedia('(min-width: 1001px)');
+export const isDesktop = () => desktopMq.matches;
 /** Phone layout (§5.9, §4): width only (≤1000px, ST's mobile-styles breakpoint), never the UA. */
 export const PHONE_MQ = '(max-width: 1000px)';
-export const isPhone = () => window.matchMedia(PHONE_MQ).matches;
+const phoneMq = window.matchMedia(PHONE_MQ);
+export const isPhone = () => phoneMq.matches;
 
 // ---------------------------------------------------------------- lazy modules
 /** This copy of the shell. Each lazily imported module re-exports it from its own import. */
@@ -186,7 +188,7 @@ let phoneLoading = null;
 export const phoneModule = () => phoneMod;
 export async function loadPhone() {
     if (!phoneMod) {
-        phoneLoading ||= import('./phone.js?v=20261204TT22').then(current);
+        phoneLoading ||= import('./phone.js?v=20261204TT23').then(current);
         try { phoneMod = await phoneLoading; } finally { phoneLoading = null; }
     }
     return phoneMod;
@@ -199,7 +201,7 @@ export const settingsModule = () => setMod;
 /** Imports settings.js (once) without opening the window — the palette searches its index. */
 export async function loadSettings() {
     if (!setMod) {
-        setLoading ||= import('./settings.js?v=20261204TT22').then(current);
+        setLoading ||= import('./settings.js?v=20261204TT23').then(current);
         try { setMod = await setLoading; } finally { setLoading = null; }
     }
     return setMod;
@@ -234,7 +236,7 @@ let inspLoading = null;
 export const inspectorModule = () => inspMod;
 export async function loadInspector() {
     if (!inspMod) {
-        inspLoading ||= import('./inspector.js?v=20261204TT22').then(current);
+        inspLoading ||= import('./inspector.js?v=20261204TT23').then(current);
         try { inspMod = await inspLoading; } finally { inspLoading = null; }
     }
     if (inspMod && document.body.classList.contains('ag2')) inspMod.mount();
@@ -243,15 +245,36 @@ export async function loadInspector() {
 export const isInspectorOpen = () => !!document.getElementById(INSP_ID)?.classList.contains('openDrawer');
 
 // ---------------------------------------------------------------- motion (§7)
-export const reducedMotion = () => document.body.classList.contains('reduced-motion') || matchMedia('(prefers-reduced-motion: reduce)').matches;
-const tokenMs = (name, fallback) => {
-    const v = parseFloat(getComputedStyle(document.body).getPropertyValue(name));
-    return Number.isFinite(v) && v > 0 ? v : fallback;
-};
-/** The CSS motion tokens for WAAPI: durations read live, curves as in §0. */
+const reducedMq = window.matchMedia('(prefers-reduced-motion: reduce)');
+export const reducedMotion = () => document.body.classList.contains('reduced-motion') || reducedMq.matches;
+let motionCache = null;
+export function invalidateMotion() { motionCache = null; }
+reducedMq.addEventListener?.('change', invalidateMotion);
+function readMotion() {
+    const rm = reducedMotion();
+    if (motionCache && motionCache.rm === rm) return motionCache;
+    const cs = getComputedStyle(document.body);
+    const ms = (name, fb) => {
+        const v = parseFloat(cs.getPropertyValue(name));
+        return Number.isFinite(v) && v > 0 ? v : fb;
+    };
+    motionCache = {
+        rm,
+        panel: ms('--ag2-dur-panel', 280),
+        dur: ms('--ag2-dur', 200),
+        exit: ms('--ag2-dur-exit', 150),
+        press: ms('--ag2-dur-press', 90),
+        hover: ms('--ag2-dur-hover', 120),
+    };
+    return motionCache;
+}
+/** The CSS motion tokens for WAAPI: cached per reduced-motion state (no per-call getComputedStyle). */
 export const MOTION = {
-    get panel() { return tokenMs('--ag2-dur-panel', 280); },
-    get dur() { return tokenMs('--ag2-dur', 200); },
+    get panel() { return readMotion().panel; },
+    get dur() { return readMotion().dur; },
+    get exit() { return readMotion().exit; },
+    get press() { return readMotion().press; },
+    get hover() { return readMotion().hover; },
     ease: 'cubic-bezier(0.22, 1, 0.36, 1)',
     sheet: 'cubic-bezier(0.32, 0.72, 0, 1)',
 };
@@ -309,20 +332,30 @@ export function slideSheld(change) {
     const box = n => `${n.offsetLeft} ${n.offsetWidth}`; // layout box, without the translate
     const before = nodes.map(([n]) => [box(n), n.getBoundingClientRect()]);
     change();
-    const at = (r, edge) => (edge === 'l' ? r.left : edge === 'r' ? r.right : r.left + r.width / 2);
+    // Phase 1 (read): find nodes whose layout box actually changed.
+    const moved = [];
     nodes.forEach(([n, edge], i) => {
         const [box0, a] = before[i];
-        if (box(n) === box0) return;
+        if (box(n) !== box0) moved.push([n, edge, a]);
+    });
+    if (!moved.length) return;
+    // Phase 2 (write): cancel prior FLIP animations together before reading final rects.
+    for (const [n] of moved) {
         stageAnims.get(n)?.cancel();
         stageAnims.delete(n);
-        const b = n.getBoundingClientRect();
-        if (!a.width || !b.width) return; // shown or hidden by the change: nothing to carry
+    }
+    // Phase 3 (read): batch all target rects in one layout pass, then animate.
+    const at = (r, edge) => (edge === 'l' ? r.left : edge === 'r' ? r.right : r.left + r.width / 2);
+    const plan = moved.map(([n, edge, a]) => [n, edge, a, n.getBoundingClientRect()]);
+    const duration = MOTION.panel;
+    for (const [n, edge, a, b] of plan) {
+        if (!a.width || !b.width) continue; // shown or hidden by the change: nothing to carry
         const dx = Math.round(at(a, edge) - at(b, edge));
-        if (Math.abs(dx) < 1) return;
-        const anim = n.animate([{ translate: `${dx}px 0` }, { translate: '0 0' }], { duration: MOTION.panel, easing: MOTION.sheet });
+        if (Math.abs(dx) < 1) continue;
+        const anim = n.animate([{ translate: `${dx}px 0` }, { translate: '0 0' }], { duration, easing: MOTION.sheet });
         stageAnims.set(n, anim);
         anim.finished.then(() => { if (stageAnims.get(n) === anim) stageAnims.delete(n); }, () => {});
-    });
+    }
 }
 
 /** Sidebar collapse / expand: FLIP for #sheld, and a lighter blur while the glass moves. */
@@ -431,7 +464,7 @@ export const paletteModule = () => palMod;
 /** Opens the ⌘K palette; palette.js is imported on first use only (not at cold start). */
 export async function openPalette(opt = {}) {
     if (!palMod) {
-        palLoading ||= import('./palette.js?v=20261204TT22').then(current);
+        palLoading ||= import('./palette.js?v=20261204TT23').then(current);
         try { palMod = await palLoading; } finally { palLoading = null; }
     }
     if (!palMod || !document.body.classList.contains('ag2')) return false; // stale, or shell torn down meanwhile

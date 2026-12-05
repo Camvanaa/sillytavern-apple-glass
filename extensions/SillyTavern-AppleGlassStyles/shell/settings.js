@@ -19,14 +19,14 @@
 // the sheet below the head (same CSS variables as the window). Drag the grabber / head down
 // to dismiss.
 
-import { ctx, h, guard, closeSelect2s, toggleDrawer, SET_PANELS, pageOfPanel, isPhone, thumb, personaAvatar, nativeSelectOpen, tavernHelperModalOpen, paintRanges, paintOneRange, current, flag, MOTION, reducedMotion } from './util.js?v=20261204TT22';
+import { ctx, h, guard, closeSelect2s, toggleDrawer, SET_PANELS, pageOfPanel, isPhone, thumb, personaAvatar, nativeSelectOpen, tavernHelperModalOpen, paintRanges, paintOneRange, current, flag, MOTION, reducedMotion } from './util.js?v=20261204TT23';
 // linked to the running shell? (util.current)
-export { SHELL } from './util.js?v=20261204TT22';
-import { icon } from './icons.js?v=20261204TT22';
-import { local, appearance, setAppearance, systemSolid, ACCENTS, READ_SIZE, READ_WIDTH } from './store.js?v=20261204TT22';
-import { isMenuOpen } from './menu.js?v=20261204TT22';
-import { renderUpdates } from './updates.js?v=20261204TT22';
-import { isTauri, renderTauriSettings } from './tauri-settings.js?v=20261204TT22';
+export { SHELL } from './util.js?v=20261204TT23';
+import { icon } from './icons.js?v=20261204TT23';
+import { local, appearance, setAppearance, systemSolid, ACCENTS, READ_SIZE, READ_WIDTH } from './store.js?v=20261204TT23';
+import { isMenuOpen } from './menu.js?v=20261204TT23';
+import { renderUpdates } from './updates.js?v=20261204TT23';
+import { isTauri, renderTauriSettings } from './tauri-settings.js?v=20261204TT23';
 
 const PAGES = [
     { id: 'api', name: '连接', icon: 'plug', tile: 'green', group: 0, lead: '选择 API 来源，填写地址、密钥和模型。' },
@@ -387,7 +387,7 @@ let results = [];
 
 const loadSearch = async () => {
     if (!searchMod) {
-        const mod = current(await import('./search.js?v=20261204TT22'));
+        const mod = current(await import('./search.js?v=20261204TT23'));
         if (!mod) return null;
         mod.init(PAGES.map(({ id, name, lead }) => ({ id, name, lead })));
         searchMod = mod;
@@ -791,6 +791,7 @@ async function listNow({ focus = false } = {}, valid) {
 
 /** Phone sheet: drag the grabber / a head down to dismiss (both sheet and drawer follow). */
 const translated = new Set();
+let dragSheetH = 0;
 function sheetOffset(dy = null) {
     // `translate` is independent of the entry keyframe's transform. Write only the
     // two surfaces, not an inherited top variable that reflows every ST control.
@@ -799,19 +800,19 @@ function sheetOffset(dy = null) {
         if (dy == null) node.style.removeProperty('translate');
         else { translated.add(node); node.style.setProperty('translate', `0 ${dy}px`); }
     }
-    if (dy == null) { translated.clear(); document.body.style.removeProperty('--ag2-sheet-dy'); dim?.style.removeProperty('opacity'); }
+    if (dy == null) { translated.clear(); dragSheetH = 0; dim?.style.removeProperty('opacity'); }
     else {
-        document.body.style.setProperty('--ag2-sheet-dy', dy + 'px');
-        // the dim lightens with the distance the sheet has travelled
+        // the dim lightens with the distance the sheet has travelled (height cached at pointerdown)
         dim?.style.setProperty('opacity', String(dimAt(dy)));
     }
 }
-const dimAt = dy => Math.max(0, Math.min(1, 1 - dy / ((root?.getBoundingClientRect().height || innerHeight) || 1)));
+const dimAt = dy => Math.max(0, Math.min(1, 1 - dy / (dragSheetH || root?.getBoundingClientRect().height || innerHeight || 1)));
 function dragDismiss(handle) {
     handle?.addEventListener('pointerdown', e => {
         if (!isOpenNow || !phoneMode || !e.isPrimary || e.button > 0 || dragging
             || e.target.closest('button, input, a, select, textarea')) return;
         const startDy = parseFloat(getComputedStyle(root).translate.split(' ')[1]) || 0;
+        dragSheetH = root.getBoundingClientRect().height || innerHeight;
         cancelPageMotion();
         interrupted.clear(); // the finger owns the position now
         activeDragCleanup?.(); // a new pointer takes over the current presentation position
@@ -1075,7 +1076,6 @@ export function unmount() {
     try { const { eventSource } = ctx(); for (const [t, fn] of stEvents) eventSource.removeListener(t, fn); } catch { /* */ }
     stEvents.length = 0;
     flag.set('ag2-set-open', false); flag.set('ag2-sheet-drag', false);
-    document.body.style.removeProperty('--ag2-sheet-dy');
     delete document.body.dataset.ag2Set;
     clipDrawers(false);
     dim?.remove();
@@ -1122,10 +1122,18 @@ function focusItems() {
                 .some(r => r.name === el.name && r.form === el.form && r.checked && r !== el && inFocusDomain(r))))
         .sort((a, b) => (a.tabIndex || Infinity) - (b.tabIndex || Infinity));
 }
+function firstFocusItem() {
+    for (const scope of focusScopes()) {
+        for (const el of scope.querySelectorAll(FOCUSABLE)) {
+            if (el.tabIndex >= 0 && !el.matches(':disabled') && inFocusDomain(el)) return el;
+        }
+    }
+    return root;
+}
 function ensureFocus() {
     if (!isOpenNow || switching || stLayerUp() || isMenuOpen()) return;
     if (inFocusDomain(document.activeElement)) return;
-    const next = inFocusDomain(lastFocus) ? lastFocus : focusItems()[0] || root;
+    const next = inFocusDomain(lastFocus) ? lastFocus : firstFocusItem();
     next?.focus({ preventScroll: true });
 }
 function onFocus(e) {
@@ -1260,6 +1268,9 @@ function renderLook(body) {
 /** Re-reads every control from its source (ST's controls / shell settings). */
 function syncLook(body = root?.querySelector('.ag2-set-body')) {
     if (!body || cur !== 'look') return;
+    // Read background image styles before mutating DOM attributes to avoid a forced style flush.
+    const custom = document.getElementById('bg_custom');
+    const src = [custom, document.getElementById('bg1')].map(el => el ? getComputedStyle(el).backgroundImage : 'none').find(v => v && v !== 'none') || 'none';
     const a = appearance();
     const style = Number($('#chat_display').val() ?? 0);
     for (const b of body.querySelectorAll('.ag2-sty')) b.setAttribute('aria-checked', String(Number(b.dataset.style) === style));
@@ -1285,8 +1296,6 @@ function syncLook(body = root?.querySelector('.ag2-set-body')) {
         ? '系统已开启“降低透明度”或“增强对比度”，已改用不透明材质' : GLASS_SUB;
     // current background (ST paints it on #bg1; a per-chat one on #bg_custom)
     const thumb = body.querySelector('.ag2-wallthumb');
-    const custom = document.getElementById('bg_custom');
-    const src = [custom, document.getElementById('bg1')].map(el => el ? getComputedStyle(el).backgroundImage : 'none').find(v => v && v !== 'none') || 'none';
     thumb.style.backgroundImage = src;
     const file = (src.match(/url\(["']?([^"')]+)["']?\)/) || [])[1] || '';
     let name = '';

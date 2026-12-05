@@ -10,18 +10,18 @@
 // Matching: substring first (prefix / word start rank higher), then in-order subsequence;
 // matched characters are bold + underlined. Every action goes through ST's own entry points.
 
-import { icon } from './icons.js?v=20261204TT22';
+import { icon } from './icons.js?v=20261204TT23';
 import { world_names, selected_world_info, METADATA_KEY } from '../../../../world-info.js';
 import {
     ctx, h, guard, toast, thumb, fmtTime, summary, stem, clickSt, openEntry, openCharacter, openGroup,
     openSettings, loadSettings, setInspector, isInspectorOpen, isDesktop, modKeyLabel, modCombo, getShellApi,
     flag,
-} from './util.js?v=20261204TT22';
-import { setAppearance } from './store.js?v=20261204TT22';
+} from './util.js?v=20261204TT23';
+import { setAppearance } from './store.js?v=20261204TT23';
 // linked to the running shell? (util.current)
-export { SHELL } from './util.js?v=20261204TT22';
-import { getRecent, openRightMenu } from './sidebar.js?v=20261204TT22';
-import { closeMenu } from './menu.js?v=20261204TT22';
+export { SHELL } from './util.js?v=20261204TT23';
+import { getRecent, openRightMenu } from './sidebar.js?v=20261204TT23';
+import { closeMenu } from './menu.js?v=20261204TT23';
 import { fixToastrForDialogs } from '../../../../../scripts/popup.js';
 
 const GROUPS = {
@@ -57,7 +57,17 @@ function keepToastsAbovePalette() {
 
 function startToastLayer() {
     keepToastsAbovePalette();
-    toastObserver = new MutationObserver(keepToastsAbovePalette);
+    // Ignore typing / list mutations inside #ag2-palette; only react to toast containers or dialogs.
+    toastObserver = new MutationObserver(records => {
+        const relevant = records.some(r => {
+            if (dlg && dlg.contains(r.target)) return false;
+            for (const n of [...r.addedNodes, ...r.removedNodes]) {
+                if (n.nodeType === 1 && (n.id === 'toast-container' || n.tagName === 'DIALOG' || n.classList?.contains('toast'))) return true;
+            }
+            return false;
+        });
+        if (relevant) keepToastsAbovePalette();
+    });
     toastObserver.observe(document.body, { childList: true, subtree: true });
 }
 

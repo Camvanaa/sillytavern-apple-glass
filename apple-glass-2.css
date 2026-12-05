@@ -2682,7 +2682,7 @@ html body.ag2.immersive-mode:not(#_):not(#__) #ap-jump-latest {
         letter-spacing: 0.02em;
     }
 
-    html body.ag2:not(#_):not(#__):not(#___) #chat .mes.smallSysMes:not(:has(.edit_textarea)) .ch_name :is(.timestamp, .timestamp-icon, .mes_ghost) {
+    html body.ag2:not(#_):not(#__):not(#___) #chat .mes.smallSysMes:not([data-ag2-editing]) .ch_name :is(.timestamp, .timestamp-icon, .mes_ghost) {
         display: none !important;
     }
 
@@ -2749,8 +2749,9 @@ html body.ag2.immersive-mode:not(#_):not(#__) #ap-jump-latest {
     }
     /*ag2-light*/ html body.ag2:where([data-ag2-scheme="light"]):not(.expandMessageActions):not(#_):not(#__):not(#___) #chat .mes.smallSysMes .mes_buttons > .extraMesButtons { background: rgba(250, 250, 252, 0.97) !important; }
 
-    /* edit mode: a plain full-width block — name, textarea, ST's edit buttons */
-    html body.ag2:not(#_):not(#__):not(#___) #chat .mes.smallSysMes:has(.edit_textarea) > .mes_block {
+    /* edit mode: a plain full-width block — name, textarea, ST's edit buttons
+       (reading.js maintains data-ag2-editing on .smallSysMes, replacing 27 :has() selectors) */
+    html body.ag2:not(#_):not(#__):not(#___) #chat .mes.smallSysMes[data-ag2-editing] > .mes_block {
         justify-self: stretch;
         grid-template-columns: minmax(0, 1fr);
         width: auto;
@@ -2761,28 +2762,28 @@ html body.ag2.immersive-mode:not(#_):not(#__) #ap-jump-latest {
         box-shadow: none;
     }
 
-    html body.ag2:not(#_):not(#__):not(#___) #chat .mes.smallSysMes:has(.edit_textarea) > .mes_block::before {
+    html body.ag2:not(#_):not(#__):not(#___) #chat .mes.smallSysMes[data-ag2-editing] > .mes_block::before {
         content: none;
     }
 
-    html body.ag2:not(#_):not(#__):not(#___) #chat .mes.smallSysMes:has(.edit_textarea) > .mes_block > *,
-    html body.ag2:not(#_):not(#__):not(#___) #chat .mes.smallSysMes:has(.edit_textarea) > .mes_block > .ch_name > * {
+    html body.ag2:not(#_):not(#__):not(#___) #chat .mes.smallSysMes[data-ag2-editing] > .mes_block > *,
+    html body.ag2:not(#_):not(#__):not(#___) #chat .mes.smallSysMes[data-ag2-editing] > .mes_block > .ch_name > * {
         grid-column: 1;
     }
 
-    html body.ag2:not(#_):not(#__):not(#___) #chat .mes.smallSysMes:has(.edit_textarea) .ch_name > :first-child {
+    html body.ag2:not(#_):not(#__):not(#___) #chat .mes.smallSysMes[data-ag2-editing] .ch_name > :first-child {
         min-height: 28px;
         margin: 0 0 6px;
     }
 
-    html body.ag2:not(#_):not(#__):not(#___) #chat .mes.smallSysMes:has(.edit_textarea) .ch_name .name_text {
+    html body.ag2:not(#_):not(#__):not(#___) #chat .mes.smallSysMes[data-ag2-editing] .ch_name .name_text {
         color: var(--ag2-l1) !important;
         font-size: 13.5px !important;
         font-weight: 640 !important;
         letter-spacing: -0.01em;
     }
 
-    html body.ag2:not(#_):not(#__):not(#___) #chat .mes.smallSysMes:has(.edit_textarea) .mes_text {
+    html body.ag2:not(#_):not(#__):not(#___) #chat .mes.smallSysMes[data-ag2-editing] .mes_text {
         font-size: var(--ag2-read-size) !important;
     }
 
@@ -2805,14 +2806,14 @@ html body.ag2.immersive-mode:not(#_):not(#__) #ap-jump-latest {
    ag2-ssb-open, which clamps the text to 1 line or lets it wrap. */
 
 @media screen {
-    html body.ag2:not(#_):not(#__):not(#___):not(#____) #chat .mes.smallSysMes:not(:has(.edit_textarea)) {
+    html body.ag2:not(#_):not(#__):not(#___):not(#____) #chat .mes.smallSysMes:not([data-ag2-editing]) {
         grid-template-columns:
             [outer card in] minmax(24px, 1fr) [mid] minmax(0, 560px) [r] minmax(24px, 1fr) [pr end];
         column-gap: 14px;
         margin-bottom: 20px !important;
     }
 
-    html body.ag2:not(#_):not(#__):not(#___):not(#____) #chat .mes.smallSysMes:not(:has(.edit_textarea)) > .mes_block {
+    html body.ag2:not(#_):not(#__):not(#___):not(#____) #chat .mes.smallSysMes:not([data-ag2-editing]) > .mes_block {
         grid-column: mid;
         justify-self: center;
         column-gap: 7px;
@@ -2826,8 +2827,8 @@ html body.ag2.immersive-mode:not(#_):not(#__) #ap-jump-latest {
     /* the two hairlines: .mes::after and .swipeRightBlock::before (both unused on a
        small system message; §5.3c turned them off, four ids turn them back on).
        -webkit-line-clamp needs a -webkit-box, so the clamp lives on .mes_text itself. */
-    html body.ag2:not(#_):not(#__):not(#___):not(#____) #chat .mes.smallSysMes:not(:has(.edit_textarea))::after,
-    html body.ag2:not(#_):not(#__):not(#___):not(#____) #chat .mes.smallSysMes:not(:has(.edit_textarea)) > .swipeRightBlock::before {
+    html body.ag2:not(#_):not(#__):not(#___):not(#____) #chat .mes.smallSysMes:not([data-ag2-editing])::after,
+    html body.ag2:not(#_):not(#__):not(#___):not(#____) #chat .mes.smallSysMes:not([data-ag2-editing]) > .swipeRightBlock::before {
         content: "" !important;
         display: block;
         grid-row: text;
@@ -2840,16 +2841,16 @@ html body.ag2.immersive-mode:not(#_):not(#__) #ap-jump-latest {
         z-index: auto;
     }
 
-    html body.ag2:not(#_):not(#__):not(#___):not(#____) #chat .mes.smallSysMes:not(:has(.edit_textarea))::after {
+    html body.ag2:not(#_):not(#__):not(#___):not(#____) #chat .mes.smallSysMes:not([data-ag2-editing])::after {
         grid-column: r;
         max-width: none;
     }
 
-    html body.ag2:not(#_):not(#__):not(#___):not(#____) #chat .mes.smallSysMes:not(:has(.edit_textarea)) > .swipeRightBlock::before {
+    html body.ag2:not(#_):not(#__):not(#___):not(#____) #chat .mes.smallSysMes:not([data-ag2-editing]) > .swipeRightBlock::before {
         grid-column: in;
     }
 
-    html body.ag2:not(#_):not(#__):not(#___):not(#____) #chat .mes.smallSysMes:not(:has(.edit_textarea)) > .mes_block::before {
+    html body.ag2:not(#_):not(#__):not(#___):not(#____) #chat .mes.smallSysMes:not([data-ag2-editing]) > .mes_block::before {
         width: 15px;
         height: 15px;
         margin-top: 2px;
@@ -2858,7 +2859,7 @@ html body.ag2.immersive-mode:not(#_):not(#__) #ap-jump-latest {
     }
 
     /* no sender caption on the divider */
-    html body.ag2:not(#_):not(#__):not(#___):not(#____) #chat .mes.smallSysMes:not(:has(.edit_textarea)) .ch_name > :first-child {
+    html body.ag2:not(#_):not(#__):not(#___):not(#____) #chat .mes.smallSysMes:not([data-ag2-editing]) .ch_name > :first-child {
         display: none !important;
     }
 
@@ -2871,7 +2872,7 @@ html body.ag2.immersive-mode:not(#_):not(#__) #ap-jump-latest {
 
     /* one line + ellipsis when collapsed; wraps when ag2-ssb-open (reading.js toggles it
        on click; double-click / selection / the buttons never toggle) */
-    html body.ag2:not(#_):not(#__):not(#___):not(#____) #chat .mes.smallSysMes:not(:has(.edit_textarea)) .mes_text {
+    html body.ag2:not(#_):not(#__):not(#___):not(#____) #chat .mes.smallSysMes:not([data-ag2-editing]) .mes_text {
         color: var(--ag2-l2) !important;
         font-size: 13.5px !important;
         font-weight: 520 !important;
@@ -2887,19 +2888,19 @@ html body.ag2.immersive-mode:not(#_):not(#__) #ap-jump-latest {
         transition: color var(--ag2-dur) ease;
     }
 
-    html body.ag2:not(#_):not(#__):not(#___):not(#____) #chat .mes.smallSysMes:not(:has(.edit_textarea)):focus-within .mes_text {
+    html body.ag2:not(#_):not(#__):not(#___):not(#____) #chat .mes.smallSysMes:not([data-ag2-editing]):focus-within .mes_text {
         color: var(--ag2-l1) !important;
     }
     @media (hover: hover) and (pointer: fine) {
-        html body.ag2:not(#_):not(#__):not(#___):not(#____) #chat .mes.smallSysMes:not(:has(.edit_textarea)):hover .mes_text {
+        html body.ag2:not(#_):not(#__):not(#___):not(#____) #chat .mes.smallSysMes:not([data-ag2-editing]):hover .mes_text {
             color: var(--ag2-l1) !important;
         }
     }
-    html body.ag2:not(#_):not(#__):not(#___):not(#____) #chat .mes.smallSysMes:not(:has(.edit_textarea)):active .mes_text {
+    html body.ag2:not(#_):not(#__):not(#___):not(#____) #chat .mes.smallSysMes:not([data-ag2-editing]):active .mes_text {
         color: var(--ag2-l1) !important;
     }
 
-    html body.ag2:not(#_):not(#__):not(#___):not(#____) #chat .mes.smallSysMes:not(:has(.edit_textarea)).ag2-ssb-open .mes_text {
+    html body.ag2:not(#_):not(#__):not(#___):not(#____) #chat .mes.smallSysMes:not([data-ag2-editing]).ag2-ssb-open .mes_text {
         -webkit-line-clamp: unset;
         display: block;
         overflow: visible;
@@ -2908,24 +2909,24 @@ html body.ag2.immersive-mode:not(#_):not(#__) #ap-jump-latest {
         text-align: left;
     }
 
-    html body.ag2:not(#_):not(#__):not(#___):not(#____) #chat .mes.smallSysMes:not(:has(.edit_textarea)).ag2-ssb-open > .mes_block {
+    html body.ag2:not(#_):not(#__):not(#___):not(#____) #chat .mes.smallSysMes:not([data-ag2-editing]).ag2-ssb-open > .mes_block {
         width: 100%;
     }
 
     /* the hairlines fade out while expanded (the text is no longer “on a line”) */
-    html body.ag2:not(#_):not(#__):not(#___):not(#____) #chat .mes.smallSysMes:not(:has(.edit_textarea)).ag2-ssb-open::after,
-    html body.ag2:not(#_):not(#__):not(#___):not(#____) #chat .mes.smallSysMes:not(:has(.edit_textarea)).ag2-ssb-open > .swipeRightBlock::before {
+    html body.ag2:not(#_):not(#__):not(#___):not(#____) #chat .mes.smallSysMes:not([data-ag2-editing]).ag2-ssb-open::after,
+    html body.ag2:not(#_):not(#__):not(#___):not(#____) #chat .mes.smallSysMes:not([data-ag2-editing]).ag2-ssb-open > .swipeRightBlock::before {
         opacity: 0 !important;
     }
 
     /* a chevron hint appears only when the text really truncates: reading.js marks
        data-ag2-clamp="1" on .mes_text when scrollHeight > clientHeight */
-    html body.ag2:not(#_):not(#__):not(#___):not(#____) #chat .mes.smallSysMes:not(:has(.edit_textarea)) .mes_text::after {
+    html body.ag2:not(#_):not(#__):not(#___):not(#____) #chat .mes.smallSysMes:not([data-ag2-editing]) .mes_text::after {
         content: "";
         display: none;
     }
 
-    html body.ag2:not(#_):not(#__):not(#___):not(#____) #chat .mes.smallSysMes[data-ag2-clamp="1"]:not(:has(.edit_textarea)) > .mes_block::after {
+    html body.ag2:not(#_):not(#__):not(#___):not(#____) #chat .mes.smallSysMes[data-ag2-clamp="1"]:not([data-ag2-editing]) > .mes_block::after {
         content: "⌄" !important;
         position: absolute;
         top: 0;
@@ -2942,12 +2943,12 @@ html body.ag2.immersive-mode:not(#_):not(#__) #ap-jump-latest {
         pointer-events: none;
     }
 
-    html body.ag2:not(#_):not(#__):not(#___):not(#____) #chat .mes.smallSysMes:not(:has(.edit_textarea)).ag2-ssb-open > .mes_block::after {
+    html body.ag2:not(#_):not(#__):not(#___):not(#____) #chat .mes.smallSysMes:not([data-ag2-editing]).ag2-ssb-open > .mes_block::after {
         content: "⌃" !important;
     }
 
     /* touch needs no hover: after a tap the hint stays (sticky :hover on iOS) */
-    html body.ag2:not(#_):not(#__):not(#___):not(#____) #chat .mes.smallSysMes:not(:has(.edit_textarea)) .mes_text[data-ag2-clamp="0"]::after {
+    html body.ag2:not(#_):not(#__):not(#___):not(#____) #chat .mes.smallSysMes:not([data-ag2-editing]) .mes_text[data-ag2-clamp="0"]::after {
         content: none;
     }
 }
@@ -14538,11 +14539,11 @@ html:has(> body.ag2:not(#_):not(#__)) {
 }
 
 /* == 13.1 · Shared native controls and gesture state == */
-/* Gesture state is diagnostic/non-inherited; presentation translates only its surfaces. */
-@property --ag2-sheet-dy {
+/* Non-inherited geometry variable written directly on #ag2-title (chrome.js), its only reader. */
+@property --ag2-tools-w {
     syntax: "<length>";
     inherits: false;
-    initial-value: 0px;
+    initial-value: 232px;
 }
 
 /* Static drawer contents use `body.ag2.ag2` (same weight as a state flag).
