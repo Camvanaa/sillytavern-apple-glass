@@ -79,6 +79,7 @@ async function switchPanel(id, opened, valid) {
     return valid();
 }
 let closeTimer = 0;
+let settleTimer = 0;
 let opener = null;
 let version = '';
 let phoneMode = false; // the sheet form, fixed for one open (a width change closes it)
@@ -117,6 +118,22 @@ function dropExit({ reverse = false } = {}) {
         else a.cancel();
     }
     exitAnims = [];
+}
+
+function markSettled() {
+    clearTimeout(settleTimer);
+    settleTimer = 0;
+    if (root) root.dataset.ag2Settled = '';
+    if (dim) dim.dataset.ag2Settled = '';
+    for (const id of openPanels()) document.getElementById(id)?.setAttribute('data-ag2-settled', '');
+}
+
+function clearSettled() {
+    clearTimeout(settleTimer);
+    settleTimer = 0;
+    if (root) delete root.dataset.ag2Settled;
+    if (dim) delete dim.dataset.ag2Settled;
+    for (const id of Object.values(SET_PANELS)) document.getElementById(id)?.removeAttribute('data-ag2-settled');
 }
 
 function pageSurfaces() {
@@ -164,15 +181,28 @@ async function phoneMotion(kind, nodes, valid = () => true) {
     if (document.hidden) return;
     if (reducedMotion()) {
         // [B1] Gentler reduced motion: drop slide translation, keep <=160ms opacity crossfade.
+        // For exit (`down` / `pop`), fade from live computed opacity and keep fill:forwards in
+        // `exitAnims` until the caller hides the sheet/drawer so nothing flashes back to 1.
         const out = kind === 'down' || kind === 'pop';
         const duration = out ? MOTION.exit : MOTION.dur;
-        const fromOp = out ? 1 : 0;
+        const readOp = el => {
+            if (!out) return 0;
+            const v = parseFloat(getComputedStyle(el).opacity);
+            return Number.isFinite(v) ? v : 1;
+        };
         const toOp = out ? 0 : 1;
-        const animations = nodes.map(node => node.animate([{ opacity: fromOp }, { opacity: toOp }], { duration, easing: 'ease', fill: 'both' }));
+        const animations = nodes.map(node => node.animate(
+            [{ opacity: readOp(node) }, { opacity: toOp }],
+            { duration, easing: 'ease', fill: out ? 'forwards' : 'both' },
+        ));
         if (dim && !dim.hidden && (kind === 'down' || kind === 'up')) {
-            animations.push(dim.animate([{ opacity: fromOp }, { opacity: toOp }], { duration, easing: 'ease', fill: 'both' }));
+            animations.push(dim.animate(
+                [{ opacity: readOp(dim) }, { opacity: toOp }],
+                { duration, easing: 'ease', fill: out ? 'forwards' : 'both' },
+            ));
         }
         for (const a of animations) pageAnimations.add(a);
+        const detach = () => { for (const a of animations) pageAnimations.delete(a); };
         const release = () => { for (const a of animations) { a.cancel(); pageAnimations.delete(a); } };
         let timer = 0;
         await Promise.race([
@@ -180,7 +210,12 @@ async function phoneMotion(kind, nodes, valid = () => true) {
             new Promise(resolve => { timer = setTimeout(resolve, duration + 160); }),
         ]);
         clearTimeout(timer);
-        release();
+        if (out && valid()) {
+            detach();
+            exitAnims.push(...animations);
+        } else {
+            release();
+        }
         return;
     }
     const width = root?.getBoundingClientRect().width || innerWidth;
@@ -754,9 +789,11 @@ export function open(page = null) {
         root.classList.toggle('ag2-set-phone', phone);
         root.dataset.level = 'list';
         opener = document.activeElement instanceof HTMLElement && !root.contains(document.activeElement) ? document.activeElement : null;
+        clearSettled();
         flag.set('ag2-set-open');
         dim.hidden = false;
         root.hidden = false;
+        settleTimer = setTimeout(markSettled, phone ? 420 : 340);
         clipDrawers(phone);
         window.addEventListener('keydown', onKey, true);
         window.addEventListener('resize', onResize);
@@ -801,11 +838,14 @@ async function listNow({ focus = false } = {}, valid) {
             const entering = phoneEntry;
             phoneEntry = false;
             if (entering) await phoneMotion('up', [root], valid);
-            if (valid()) document.body.dataset.ag2SetMotion = 'active';
+            if (valid()) {
+                document.body.dataset.ag2SetMotion = 'active';
+                markSettled();
+            }
         }
     } finally {
         switching--;
-        if (valid()) interrupted.clear();
+        if (valid()) { dropExit(); interrupted.clear(); }
     }
     if (!valid()) return;
     if (focus) (root.querySelector(`.ag2-set-nav [data-page="${was}"]`) || root.querySelector('.ag2-set-done'))?.focus({ preventScroll: true });
@@ -898,9 +938,9 @@ function dragDismiss(handle) {
 
 function settleDrag(from, dismiss, v = 0) {
     if (reducedMotion()) {
-        sheetOffset();
         flag.set('ag2-sheet-drag', false);
-        if (dismiss) close({ motion: true });
+        if (dismiss) close({ motion: true, keepDragOffset: true });
+        else sheetOffset();
         return;
     }
     const to = dismiss ? Math.max(from, innerHeight) : 0;
@@ -968,13 +1008,20 @@ async function goNow(page, { focus = false } = {}, valid) {
             renderBody(page);
         }
         if (cur === page) renderAnchors(page);
-        if (valid()) watchSelects(p.panel ? document.getElementById(p.panel) : root.querySelector('.ag2-set-body'));
+        if (valid()) {
+            const pEl = p.panel ? document.getElementById(p.panel) : null;
+            if (pEl && root?.hasAttribute('data-ag2-settled')) pEl.setAttribute('data-ag2-settled', '');
+            watchSelects(pEl || root.querySelector('.ag2-set-body'));
+        }
         if (phoneMode && valid()) {
             const entering = phoneEntry;
             phoneEntry = false;
             if (entering) await phoneMotion('up', [root, ...openPanels().map(id => document.getElementById(id))], valid);
             else if (previous !== page) await phoneMotion('push', pageSurfaces(), valid);
-            if (valid()) document.body.dataset.ag2SetMotion = 'active';
+            if (valid()) {
+                document.body.dataset.ag2SetMotion = 'active';
+                markSettled();
+            }
         }
     } finally {
         switching--;
@@ -1021,11 +1068,11 @@ export function sync(id, opened) {
     }, 450);
 }
 
-export async function close({ motion = true } = {}) {
+export async function close({ motion = true, keepDragOffset = false } = {}) {
     cancelPageMotion();
     stopSelects();
     closeSelect2s();
-    activeDragCleanup?.();
+    if (!keepDragOffset) activeDragCleanup?.();
     if (!isOpenNow) return;
     const ticket = ++intent, previousOpener = opener;
     opener = null;
@@ -1076,6 +1123,8 @@ export async function close({ motion = true } = {}) {
         clearSelects(); // hidden now: cleanup cannot interrupt the exit animation
         clipDrawers(false);
         dropExit(); // drawers closed, window hidden: the faded state can go
+        sheetOffset();
+        clearSettled();
         interrupted.clear();
     }
     if (ticket === intent && !isOpenNow && previousOpener?.isConnected) previousOpener.focus({ preventScroll: true });
@@ -1094,6 +1143,8 @@ export function unmount() {
     intent++;
     searchSeq++;
     activeDragCleanup?.();
+    sheetOffset();
+    clearSettled();
     isOpenNow = false;
     clearTimeout(closeTimer);
     window.removeEventListener('keydown', onKey, true);
@@ -1372,6 +1423,7 @@ function onLookClick(e) {
     if (sw && !sw.disabled) {
         const on = sw.getAttribute('aria-checked') !== 'true';
         if (sw.dataset.k === 'reduced') {
+            markSettled(); // prevent live class flip from replaying Settings entrance animations
             $('#reduced_motion').prop('checked', on).trigger('input'); // ST listens on input
         } else if (sw.dataset.k === 'glass') {
             $('#fast_ui_mode').prop('checked', !on).trigger('change'); // 毛玻璃 = !fast_ui_mode

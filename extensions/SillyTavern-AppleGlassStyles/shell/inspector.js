@@ -304,8 +304,8 @@ function dragInspector(handle) {
             cleanup(true);
             if (reducedMotion()) {
                 flag.set('ag2-sheet-drag', false);
-                apply(null);
-                if (dismiss) setInspector(false);
+                if (dismiss) dismissInspectorFromDrag(panel, dy, v);
+                else apply(null);
                 return;
             }
             if (dismiss) {

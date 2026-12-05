@@ -15362,8 +15362,13 @@ html body.ag2.reduced-motion:not(#_):not(#__) *::after {
     scroll-behavior: auto !important;
 }
 
-/* Opacity-only enters/exits and calm hover/press color transitions under ST reduced-motion */
-html body.ag2.reduced-motion:not(#_):not(#__):not(#___) :is(#ag2-set-dim, #ag2-settings, #ag2-settings .ag2-set-page, #floatingPrompt, #cfgConfig, #logprobsViewer, dialog.popup:not(.popup--animation-none)[opening]) {
+/* Opacity-only enters/exits and calm hover/press color transitions under ST reduced-motion.
+   Phone settings sheets/pages/drawers are driven solely by WAAPI phoneMotion() (no double CSS fade). */
+html body.ag2.reduced-motion:not(.ag2-phone):not(#_):not(#__):not(#___) :is(#ag2-set-dim, #ag2-settings) {
+    animation: ag2-rm-in var(--ag2-dur) ease !important;
+}
+
+html body.ag2.reduced-motion:not(#_):not(#__):not(#___) :is(#floatingPrompt, #cfgConfig, #logprobsViewer, dialog.popup:not(.popup--animation-none)[opening]) {
     animation: ag2-rm-in var(--ag2-dur) ease !important;
 }
 
@@ -15376,8 +15381,13 @@ html body.ag2.reduced-motion:not(#_):not(#__):not(#___) dialog.popup:not(.popup-
     animation: ag2-rm-out var(--ag2-dur-exit) ease forwards !important;
 }
 
-html body.ag2.reduced-motion[data-ag2-set-open]:not(#_):not(#__):not(#___) #top-settings-holder .drawer-content.openDrawer {
+html body.ag2.reduced-motion:not(.ag2-phone)[data-ag2-set-open]:not(#_):not(#__):not(#___) #top-settings-holder .drawer-content.openDrawer {
     animation: ag2-rm-in var(--ag2-dur) ease !important;
+}
+
+html body.ag2.reduced-motion.ag2-phone:not(#_):not(#__):not(#___) :is(#ag2-set-dim, #ag2-settings, #ag2-settings .ag2-set-page),
+html body.ag2.reduced-motion.ag2-phone[data-ag2-set-open]:not(#_):not(#__):not(#___) #top-settings-holder .drawer-content.openDrawer {
+    animation: none !important;
 }
 
 html body.ag2.reduced-motion:not(#_):not(#__):not(#___) :is(#ag2-shell, #ag2-layer) :is(.ag2-menu, .ag2-menu-out) {
@@ -15454,7 +15464,11 @@ html:has(> body.ag2.reduced-motion)::view-transition-new(root) {
         scroll-behavior: auto !important;
     }
 
-    html body.ag2:not(#_):not(#__):not(#___) :is(#ag2-set-dim, #ag2-settings, #ag2-settings .ag2-set-page, #floatingPrompt, #cfgConfig, #logprobsViewer, dialog.popup:not(.popup--animation-none)[opening]) {
+    html body.ag2:not(.ag2-phone):not(#_):not(#__):not(#___) :is(#ag2-set-dim, #ag2-settings) {
+        animation: ag2-rm-in var(--ag2-dur) ease !important;
+    }
+
+    html body.ag2:not(#_):not(#__):not(#___) :is(#floatingPrompt, #cfgConfig, #logprobsViewer, dialog.popup:not(.popup--animation-none)[opening]) {
         animation: ag2-rm-in var(--ag2-dur) ease !important;
     }
 
@@ -15467,8 +15481,13 @@ html:has(> body.ag2.reduced-motion)::view-transition-new(root) {
         animation: ag2-rm-out var(--ag2-dur-exit) ease forwards !important;
     }
 
-    html body.ag2[data-ag2-set-open]:not(#_):not(#__):not(#___) #top-settings-holder .drawer-content.openDrawer {
+    html body.ag2:not(.ag2-phone)[data-ag2-set-open]:not(#_):not(#__):not(#___) #top-settings-holder .drawer-content.openDrawer {
         animation: ag2-rm-in var(--ag2-dur) ease !important;
+    }
+
+    html body.ag2.ag2-phone:not(#_):not(#__):not(#___) :is(#ag2-set-dim, #ag2-settings, #ag2-settings .ag2-set-page),
+    html body.ag2.ag2-phone[data-ag2-set-open]:not(#_):not(#__):not(#___) #top-settings-holder .drawer-content.openDrawer {
+        animation: none !important;
     }
 
     html body.ag2:not(#_):not(#__):not(#___) :is(#ag2-shell, #ag2-layer) :is(.ag2-menu, .ag2-menu-out) {
@@ -15524,4 +15543,11 @@ html:has(> body.ag2.reduced-motion)::view-transition-new(root) {
         animation-duration: 160ms;
         animation-timing-function: ease;
     }
+}
+
+/* Once Settings has finished opening, toggling ST's reduced-motion switch live must not
+   replay entrance animations (ag2-rm-in <-> ag2-set-in / ag2-sheet-up / ag2-push-in). */
+html body.ag2:not(#_):not(#__):not(#___):not(#____) :is(#ag2-set-dim, #ag2-settings, #top-settings-holder .drawer-content.openDrawer)[data-ag2-settled],
+html body.ag2:not(#_):not(#__):not(#___):not(#____) #ag2-settings[data-ag2-settled] .ag2-set-page {
+    animation: none !important;
 }

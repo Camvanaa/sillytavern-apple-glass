@@ -562,10 +562,12 @@ async function runInspectorClose(p, { fromDy = null, velocity = 0 } = {}) {
             let anim, dimAnim = null, dur;
             if (reducedMotion()) {
                 dur = MOTION.exit;
-                const fromOp = parseFloat(getComputedStyle(p).opacity) || 1;
+                const rawOp = parseFloat(getComputedStyle(p).opacity);
+                const fromOp = Number.isFinite(rawOp) ? rawOp : 1;
                 anim = p.animate([{ opacity: fromOp }, { opacity: 0 }], { duration: dur, easing: 'ease', fill: 'forwards' });
                 if (phone && dimEl && !dimEl.hidden) {
-                    const dOp = parseFloat(getComputedStyle(dimEl).opacity) || 1;
+                    const rawDOp = parseFloat(getComputedStyle(dimEl).opacity);
+                    const dOp = Number.isFinite(rawDOp) ? rawDOp : 1;
                     dimAnim = dimEl.animate([{ opacity: dOp }, { opacity: 0 }], { duration: dur, easing: 'ease', fill: 'forwards' });
                 }
             } else {
