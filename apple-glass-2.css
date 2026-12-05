@@ -259,6 +259,15 @@ html body.ag2:is(.no-blur, [data-ag2-solid]) {
    re-scoped to body.ag2 and moved onto the AG2 tokens. Reading-area sizes (§5.3)
    come in P1b together with the reading layout. */
 
+html body.ag2 {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+}
+
+html body.ag2 :is(button, a, [role="button"], [role="tab"], label.checkbox_label, .menu_button, .mes_button) {
+    touch-action: manipulation;
+}
+
 html body.ag2,
 html body.ag2 input,
 html body.ag2 textarea,
@@ -3620,9 +3629,9 @@ html body.ag2[data-ag2-accent="graphite"] { --ag2-accent: var(--ag2-graphite); }
 
 html body.ag2 {
     --ag2-win-w: min(1080px, calc(100vw - 64px));
-    --ag2-win-h: min(742px, calc(100vh - 48px));
+    --ag2-win-h: min(742px, calc(100dvh - 48px));
     --ag2-win-x: calc((100vw - var(--ag2-win-w)) / 2);
-    --ag2-win-y: calc((100vh - var(--ag2-win-h)) / 2);
+    --ag2-win-y: calc((100dvh - var(--ag2-win-h)) / 2);
     --ag2-set-nav: 252px;
 }
 
@@ -10658,14 +10667,15 @@ html body.ag2:not(#_):not(#__) #movingDivs > .drawer-content:not(#floatingPrompt
         font-size: 16px !important; /* <16px makes iOS zoom the page on focus */
     }
 
-    /* QR capsules: 40px (design 05 draws small chips; the row clips overflow, so no larger
-       invisible hit area is possible) */
+    /* QR capsules: 44px touch target (§5.9 / Apple HIG) */
     html body.ag2.ag2-phone:not(#_):not(#__) :is(#qr--bar, #qr-bar) :is(.qr--button, .menu_button) {
-        min-height: 40px !important;
+        min-height: 44px !important;
+        height: 44px !important;
+        border-radius: 22px !important;
     }
 
     html body.ag2.ag2-phone:not(#_):not(#__) #send_form[data-ag2-qr-boot]:not([data-ag2-qr])::before {
-        height: 40px;
+        height: 44px;
     }
 
     /* “+ 快速回复” stays a desktop affordance (design 05 shows the QR row only) */
@@ -11009,6 +11019,39 @@ html body.ag2:not(#_):not(#__) #movingDivs > .drawer-content:not(#floatingPrompt
 
     html body.ag2.ag2-phone.ag2:not(#_):not(#__) #right-nav-panel .ag2-insp-seg > button {
         min-height: 44px;
+    }
+
+    /* Phone inspector 44pt touch targets (Apple HIG): rows, links, expandable summaries, tag pills */
+    html body.ag2.ag2-phone[data-ag2-insp-open]:not(#_):not(#__) #right-nav-panel .ag2-insp-row {
+        min-height: 44px;
+    }
+
+    html body.ag2.ag2-phone[data-ag2-insp-open]:not(#_):not(#__) #right-nav-panel .ag2-insp-link {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 44px;
+        min-height: 44px;
+        margin: -12px -6px;
+        padding: 0 6px;
+    }
+
+    html body.ag2.ag2-phone[data-ag2-insp-open]:not(#_):not(#__) #right-nav-panel .ag2-insp-sumbox[data-ag2-more] .ag2-insp-sum {
+        min-height: 44px;
+    }
+
+    html body.ag2.ag2-phone[data-ag2-insp-open]:not(#_):not(#__) #right-nav-panel :is(.ag2-insp-x.ag2-insp-addtag, #tagList .tag) {
+        position: relative;
+    }
+
+    html body.ag2.ag2-phone[data-ag2-insp-open]:not(#_):not(#__) #right-nav-panel :is(.ag2-insp-x.ag2-insp-addtag, #tagList .tag)::before {
+        content: "";
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: max(100%, 44px);
+        height: max(100%, 44px);
+        transform: translate(-50%, -50%);
     }
 
     @keyframes ag2-sheet-up {
@@ -12780,7 +12823,7 @@ html body.ag2.ag2-phone.ag2:not(#_):not(#__) #WorldInfo #world_popup_entries_lis
     }
 
     html body.ag2.ag2-phone.ag2:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry .world_entry_edit .flexGap10 > div > .justifySpaceBetween:has(label.checkbox_label) {
-        min-height: 36px;
+        min-height: 44px;
     }
 
     html body.ag2.ag2-phone.ag2:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry .world_entry_edit .flexGap10 > div > .justifySpaceBetween small {
@@ -13618,8 +13661,14 @@ html body.ag2.ag2-phone.ag2:not(#_):not(#__) #WorldInfo #world_popup_entries_lis
         color: inherit;
     }
 
-    html body.ag2.ag2-phone.ag2:not(#_):not(#__) :is(#rm_api_block, #PersonaManagement, #AdvancedFormatting) :is(.menu_button, .menu_button_icon):not(.disabled):not([disabled]):hover {
+    @media (hover: hover) and (pointer: fine) {
+        html body.ag2.ag2-phone.ag2:not(#_):not(#__) :is(#rm_api_block, #PersonaManagement, #AdvancedFormatting) :is(.menu_button, .menu_button_icon):not(.disabled):not([disabled]):hover {
+            background-color: var(--ag2-fill-2) !important;
+        }
+    }
+    html body.ag2.ag2-phone.ag2:not(#_):not(#__) :is(#rm_api_block, #PersonaManagement, #AdvancedFormatting) :is(.menu_button, .menu_button_icon):not(.disabled):not([disabled]):active {
         background-color: var(--ag2-fill-2) !important;
+        transition-duration: var(--ag2-dur-press);
     }
 
     /* toggles and descriptions in these groups read like the 通用 rows */
