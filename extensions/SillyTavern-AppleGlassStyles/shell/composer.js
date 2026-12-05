@@ -19,6 +19,7 @@
 
 import { icon } from './icons.js?v=20261204TT23';
 import { openMenu, closeMenu, positionPopover } from './menu.js?v=20261204TT23';
+import { local } from './store.js?v=20261204TT23';
 import { ctx, h, guard, clickSt, toggleDrawer, openSettings, busy, onlineStatus, flag } from './util.js?v=20261204TT23';
 import { showBookmarksButtons } from '../../../../bookmarks.js';
 
@@ -125,7 +126,7 @@ export function mount() {
 // menu). CSS honours those hides; here the row and the ghost follow what is left visible.
 // Only #send_form's children and the bars are observed, never the textarea's inline style.
 const BARS = ':scope > #qr--bar, :scope > #qr-bar';
-let qrMo = null, qrRaf = 0;
+let qrMo = null, qrRaf = 0, qrBootTimer = 0;
 
 function capsuleShown(cap, bar) {
     for (let n = cap; n && n !== bar; n = n.parentElement) {
@@ -148,9 +149,27 @@ function syncQr() {
         if (shown && getComputedStyle(bar).display !== 'none') any = true;
     }
     form.toggleAttribute('data-ag2-qr', any);
+    if (any) {
+        if (qrBootTimer) { clearTimeout(qrBootTimer); qrBootTimer = 0; }
+        form.removeAttribute('data-ag2-qr-boot');
+        if (local.get('hadQr') !== 1) local.set('hadQr', 1);
+    } else if (!form.hasAttribute('data-ag2-qr-boot') && flag.has('ag2-ready')) {
+        if (local.get('hadQr') !== 0) local.set('hadQr', 0);
+    }
 }
 
 function watchQr(form) {
+    if (local.get('hadQr') === 1 && !form.hasAttribute('data-ag2-qr')) {
+        // Reserve one QR row until late-mounting QR capsules arrive (or timeout if disabled).
+        form.setAttribute('data-ag2-qr-boot', '');
+        qrBootTimer = setTimeout(() => {
+            qrBootTimer = 0;
+            if (!form.hasAttribute('data-ag2-qr')) {
+                form.removeAttribute('data-ag2-qr-boot');
+                local.set('hadQr', 0);
+            }
+        }, 4500);
+    }
     const soon = () => { if (!qrRaf) qrRaf = requestAnimationFrame(syncQr); };
     const observeBars = () => {
         qrMo.disconnect();
@@ -170,7 +189,10 @@ function watchQr(form) {
         qrMo = null;
         if (qrRaf) cancelAnimationFrame(qrRaf);
         qrRaf = 0;
+        if (qrBootTimer) clearTimeout(qrBootTimer);
+        qrBootTimer = 0;
         form.removeAttribute('data-ag2-qr');
+        form.removeAttribute('data-ag2-qr-boot');
         for (const bar of form.querySelectorAll('#qr--bar, #qr-bar')) bar.removeAttribute('data-ag2-qr-empty');
     });
 }

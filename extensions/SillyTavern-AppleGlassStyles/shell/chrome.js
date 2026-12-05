@@ -200,8 +200,13 @@ export function renderWelcome() {
         frag.append(b);
     }
     // The list arrives after the splash. Until then, hold the room of last time's cards
-    // (invisible) so the greeting and the buttons below don't jump when they land.
-    const ghosts = isLoaded() ? 0 : Number(local.get('welCards', 0)) || 0;
+    // (or up to 6 ghost cards on a fresh browser) so the greeting and the buttons below
+    // don't jump when /api/chats/recent lands.
+    const saved = local.get('welCards');
+    const c = ctx();
+    const knownEntities = (c.characters?.length || 0) + (c.groups?.length || 0);
+    const defaultGhosts = knownEntities > 0 ? Math.min(knownEntities, 6) : 6;
+    const ghosts = isLoaded() ? 0 : (saved !== null ? (Number(saved) || 0) : defaultGhosts);
     for (let i = 0; i < Math.min(ghosts, 6); i++) {
         const g = h('div', 'ag2-wel-card ag2-wel-ghost');
         g.setAttribute('aria-hidden', 'true');

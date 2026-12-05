@@ -3001,6 +3001,17 @@ html body.ag2.immersive-mode:not(#_):not(#__) #ap-jump-latest {
         backdrop-filter: none !important;
     }
 
+    /* B11: when the user had visible QR capsules previously, hold a 1-row slot while QR
+       mounts so the composer island and chat dock padding don't jump when #qr--bar arrives. */
+    html body.ag2:not(#_):not(#__) #send_form[data-ag2-qr-boot]:not([data-ag2-qr])::before {
+        content: "";
+        order: -1;
+        flex: 0 0 100%;
+        height: 30px;
+        pointer-events: none;
+        visibility: hidden;
+    }
+
     /* QR capsules: one row, horizontal scroll, faded ends (§5.4). Small controls:
        solid translucent fill, no blur (§7). */
     html body.ag2:not(#_):not(#__) :is(#qr--bar, #qr-bar):not(:has(button, .qr--button)) {
@@ -10651,6 +10662,10 @@ html body.ag2:not(#_):not(#__) #movingDivs > .drawer-content:not(#floatingPrompt
        invisible hit area is possible) */
     html body.ag2.ag2-phone:not(#_):not(#__) :is(#qr--bar, #qr-bar) :is(.qr--button, .menu_button) {
         min-height: 40px !important;
+    }
+
+    html body.ag2.ag2-phone:not(#_):not(#__) #send_form[data-ag2-qr-boot]:not([data-ag2-qr])::before {
+        height: 40px;
     }
 
     /* “+ 快速回复” stays a desktop affordance (design 05 shows the QR row only) */

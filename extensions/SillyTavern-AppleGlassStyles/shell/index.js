@@ -203,6 +203,7 @@ async function onReady() {
     composer.updateModel();
     reading.decorate();
     updateWelcome();
+    if (flag.has('ag2-welcome')) chrome.renderWelcome();
     await sidebar.refresh();
     // ST re-opens pinned drawers ~300ms after start (RossAscends-mods); align once after it.
     later(alignPanels, 700);
@@ -360,7 +361,10 @@ function watchFloating() {
 function updateWelcome() {
     if (!on) return;
     const c = ctx();
-    const welcome = c.characterId === undefined && !c.groupId && !!document.querySelector('#chat .welcomePanel');
+    // Treat an empty #chat with no active character/group as welcome from frame 1 so
+    // #ag2-tools starts at welcome width and never shrinks when ST mounts .welcomePanel.
+    const welcome = c.characterId === undefined && !c.groupId
+        && (!!document.querySelector('#chat .welcomePanel') || !document.querySelector('#chat > .mes'));
     const was = flag.has('ag2-welcome');
     flag.set('ag2-welcome', welcome);
     if (welcome && !was) chrome.renderWelcome();
