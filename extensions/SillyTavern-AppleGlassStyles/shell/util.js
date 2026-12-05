@@ -115,6 +115,81 @@ export function clip(text, max) {
     return parts.length > max ? parts.slice(0, max).join('') + '…' : s;
 }
 
+const PREFIX_RE = /^(dr|mr|mrs|ms|prof)\.?$/i;
+const SUFFIX_RE = /^(jr|sr|ii|iii|iv|v|phd|md|dds|esq)\.?$/i;
+const CJK_OR_EMOJI_RE = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\p{Extended_Pictographic}]/u;
+function firstCluster(s) {
+    if (!s) return '';
+    if (graphemes) { for (const g of graphemes.segment(s)) return g.segment; }
+    return Array.from(s)[0] || '';
+}
+/** Grapheme-safe avatar initials fallback (break-ui): strips titles/suffixes (Dr/Jr/III/PhD…),
+ *  never splits ZWJ/surrogate emoji, handles CJK / Latin / empty names cleanly. */
+export function initials(name) {
+    const s = String(name ?? '').trim();
+    if (!s) return '?';
+    const first = firstCluster(s);
+    if (CJK_OR_EMOJI_RE.test(first)) return first;
+    const words = s.split(/\s+/).filter(Boolean);
+    while (words.length > 1 && PREFIX_RE.test(words[0])) words.shift();
+    while (words.length > 1 && SUFFIX_RE.test(words[words.length - 1])) words.pop();
+    const a = firstCluster(words[0]);
+    if (words.length === 1) return a.toUpperCase();
+    const b = firstCluster(words[words.length - 1]);
+    if (CJK_OR_EMOJI_RE.test(b)) return a.toUpperCase();
+    return (a + b).toUpperCase();
+}
+const AV_TINTS = ['blue', 'indigo', 'purple', 'pink', 'orange', 'green', 'teal', 'graphite'];
+export function avatarTint(name) {
+    const s = String(name ?? '');
+    let hv = 0;
+    for (let i = 0; i < s.length; i++) hv = ((hv << 5) - hv + s.charCodeAt(i)) | 0;
+    return AV_TINTS[Math.abs(hv) % AV_TINTS.length];
+}
+/** Capture-phase broken-avatar handler: swaps failed shell avatar <img>s to an initials badge
+ *  at identical dimensions (zero CLS) and restores reused persona <img>s if a later src loads. */
+export function installAvatarFallback() {
+    const onErr = e => {
+        const img = e.target;
+        if (!(img instanceof HTMLImageElement) || !img.hasAttribute('data-ag2-av-name')) return;
+        const name = img.getAttribute('data-ag2-av-name') || '';
+        const text = initials(name);
+        const tint = avatarTint(name);
+        if (img.hasAttribute('data-ag2-av-keep')) {
+            img.dataset.ag2AvBroken = '1';
+            let fb = img.nextElementSibling;
+            if (!fb?.classList.contains('ag2-av-fallback')) {
+                fb = document.createElement('span');
+                fb.className = (img.className ? img.className + ' ' : '') + 'ag2-av-fallback';
+                fb.setAttribute('aria-hidden', 'true');
+                img.after(fb);
+            }
+            fb.dataset.ag2Tint = tint;
+            fb.textContent = text;
+            return;
+        }
+        const fb = document.createElement('span');
+        fb.className = (img.className ? img.className + ' ' : '') + 'ag2-av-fallback';
+        fb.dataset.ag2Tint = tint;
+        fb.setAttribute('aria-hidden', 'true');
+        fb.textContent = text;
+        img.replaceWith(fb);
+    };
+    const onLoad = e => {
+        const img = e.target;
+        if (!(img instanceof HTMLImageElement) || !img.dataset.ag2AvBroken) return;
+        delete img.dataset.ag2AvBroken;
+        const next = img.nextElementSibling;
+        if (next?.classList.contains('ag2-av-fallback')) next.remove();
+    };
+    document.addEventListener('error', onErr, true);
+    document.addEventListener('load', onLoad, true);
+    return () => {
+        document.removeEventListener('error', onErr, true);
+        document.removeEventListener('load', onLoad, true);
+    };
+}
+
 const numFmt = typeof Intl !== 'undefined' ? new Intl.NumberFormat('zh-CN') : null;
 /** 1284 → “1,284”; anything that is not a finite number is returned as text. */
 export const fmtNum = n => (Number.isFinite(Number(n)) && String(n).trim() !== '' && numFmt ? numFmt.format(Number(n)) : String(n ?? ''));

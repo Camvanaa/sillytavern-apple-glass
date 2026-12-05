@@ -282,11 +282,19 @@ export function avatarEl(e, size) {
         const st = h('span', `ag2-av ag2-av-${size} ag2-av-stack`);
         const m = (e.members || []).slice(0, 2);
         if (!m.length) st.innerHTML = icon('users', 18);
-        for (const a of m) { const i = h('img'); i.alt = ''; i.loading = 'lazy'; i.draggable = false; i.src = thumb('avatar', a); st.append(i); }
+        const chars = ctx().characters || [];
+        for (const a of m) {
+            const i = h('img'); i.alt = ''; i.loading = 'lazy'; i.draggable = false;
+            const ch = chars.find(x => x?.avatar === a);
+            i.dataset.ag2AvName = ch?.name || e.name || '';
+            i.src = thumb('avatar', a);
+            st.append(i);
+        }
         return st;
     }
     const img = h('img', `ag2-av ag2-av-${size}`);
     img.alt = ''; img.loading = 'lazy'; img.draggable = false;
+    img.dataset.ag2AvName = e.name || '';
     img.src = e.group ? e.groupAvatar : thumb('avatar', e.avatar);
     return img;
 }
@@ -376,7 +384,9 @@ function renderChars(frag) {
     let started = false;
     for (const x of list) {
         if (!x.fav && !started && hasFaves) { section(frag, '全部'); started = true; }
-        const img = h('img', 'ag2-av ag2-av-36'); img.alt = ''; img.loading = 'lazy'; img.draggable = false; img.src = thumb('avatar', x.ch.avatar);
+        const img = h('img', 'ag2-av ag2-av-36'); img.alt = ''; img.loading = 'lazy'; img.draggable = false;
+        img.dataset.ag2AvName = x.name || '';
+        img.src = thumb('avatar', x.ch.avatar);
         const active = !c.groupId && String(c.characterId) === String(x.id);
         // Secondary line: the character's tags (descriptions are prompt text, often macros).
         const tagNames = (c.tagMap?.[x.ch.avatar] || []).map(id => tagName.get(id)).filter(Boolean).join(' · ');
@@ -397,7 +407,7 @@ function renderGroups(frag) {
         return;
     }
     for (const x of list) {
-        const av = avatarEl({ group: x.g.id, groupAvatar: x.g.avatar_url || '', members: x.g.members || [] }, 36);
+        const av = avatarEl({ group: x.g.id, name: x.name, groupAvatar: x.g.avatar_url || '', members: x.g.members || [] }, 36);
         frag.append(entityRow('group', x.g.id, x.name, `${(x.g.members || []).length} 位成员`, av, x.fav, String(c.groupId) === String(x.g.id)));
     }
 }
@@ -538,7 +548,10 @@ export function updateFooter() {
     conn.title = ok ? `已连接 · ${label}（点按打开连接设置）` : '未连接（点按打开连接设置）';
     const c = ctx();
     const p = root.querySelector('.ag2-persona');
-    p.querySelector('img').src = thumb('persona', personaAvatar());
+    const pImg = p.querySelector('img');
+    pImg.dataset.ag2AvKeep = '1';
+    pImg.dataset.ag2AvName = c.name1 || '';
+    pImg.src = thumb('persona', personaAvatar());
     p.querySelector('.ag2-persona-name').textContent = c.name1 || '';
     p.title = `${c.name1 || ''} · 切换人设`;
 }

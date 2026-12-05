@@ -141,12 +141,19 @@ export function updateTitle() {
         const g = c.groups.find(x => String(x.id) === String(c.groupId));
         name = g?.name || name;
         av.classList.add('ag2-av-stack');
-        if (g?.avatar_url) { av.classList.remove('ag2-av-stack'); const i = h('img'); i.alt = ''; i.src = g.avatar_url; av.append(i); }
-        else for (const m of (g?.members || []).slice(0, 2)) { const i = h('img'); i.alt = ''; i.src = thumb('avatar', m); av.append(i); }
+        if (g?.avatar_url) { av.classList.remove('ag2-av-stack'); const i = h('img'); i.alt = ''; i.dataset.ag2AvName = name; i.src = g.avatar_url; av.append(i); }
+        else for (const m of (g?.members || []).slice(0, 2)) {
+            const i = h('img'); i.alt = '';
+            const ch = (c.characters || []).find(x => x?.avatar === m);
+            i.dataset.ag2AvName = ch?.name || name;
+            i.src = thumb('avatar', m);
+            av.append(i);
+        }
     } else {
         av.classList.remove('ag2-av-stack');
         const ch = c.characters[c.characterId];
         const i = h('img'); i.alt = '';
+        i.dataset.ag2AvName = ch?.name || name;
         i.src = ch ? thumb('avatar', ch.avatar) : 'img/five.png';
         av.append(i);
     }

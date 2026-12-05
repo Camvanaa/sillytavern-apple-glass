@@ -10,7 +10,7 @@
 export const BUILD = '20261204TT23';
 
 import { local, importStPinsOnce, applyAppearance, clearAppearance } from './store.js?v=20261204TT23';
-import { ctx, h, toggleDrawer, SET_PANELS, settingsModule, openSettings, isDesktop, INSP_ID, inspectorModule, loadInspector, setInspector, setShellApi, paletteModule, PHONE_MQ, loadPhone, phoneModule, isFloatingOpen, closeOtherFloating, paintOneRange, paintRanges, flag, setSidebarCollapsed, resetInspectorMotion } from './util.js?v=20261204TT23';
+import { ctx, h, toggleDrawer, SET_PANELS, settingsModule, openSettings, isDesktop, INSP_ID, inspectorModule, loadInspector, setInspector, setShellApi, paletteModule, PHONE_MQ, loadPhone, phoneModule, isFloatingOpen, closeOtherFloating, paintOneRange, paintRanges, flag, setSidebarCollapsed, resetInspectorMotion, installAvatarFallback } from './util.js?v=20261204TT23';
 import { closeMenu } from './menu.js?v=20261204TT23';
 import * as sidebar from './sidebar.js?v=20261204TT23';
 import * as chrome from './chrome.js?v=20261204TT23';
@@ -106,6 +106,7 @@ export function enable({ appReady = false } = {}) {
         shell.id = 'ag2-shell';
         shell.dataset.build = BUILD;
         document.body.append(shell);
+        floatCleanups.push(installAvatarFallback());
         setShellApi(api);
         keys.mount(); // ⌘K / ⌘\ / ⌘. / Esc layers (§8); the palette module loads on first use
         sidebar.mount(shell, api);

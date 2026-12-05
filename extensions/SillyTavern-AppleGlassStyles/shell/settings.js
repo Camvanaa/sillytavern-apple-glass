@@ -686,7 +686,10 @@ function updateNavStatus() {
     if (!version) fetchVersion();
     if (phoneMode) { // persona row (phone list, design 05)
         const me = root.querySelector('.ag2-set-me');
-        me.querySelector('img').src = thumb('persona', personaAvatar());
+        const meImg = me.querySelector('img');
+        meImg.dataset.ag2AvKeep = '1';
+        meImg.dataset.ag2AvName = ctx().name1 || '人设';
+        meImg.src = thumb('persona', personaAvatar());
         me.querySelector('.ag2-set-me-name').textContent = ctx().name1 || '人设';
     }
 }
