@@ -278,7 +278,38 @@ export const MOTION = {
     ease: 'cubic-bezier(0.23, 1, 0.32, 1)',
     move: 'cubic-bezier(0.77, 0, 0.175, 1)',
     sheet: 'cubic-bezier(0.32, 0.72, 0, 1)',
+    snap: 'cubic-bezier(0.22, 1.08, 0.36, 1)',
 };
+
+/** Apple hyperbolic rubber-band curve for overscrolling past a sheet's resting edge.
+ *  At dim=240, c=0.45, -100px raw drag maps to -37.9px (smooth asymptotic resistance). */
+export function rubberband(overshoot, dim = 240, c = 0.45) {
+    if (!overshoot || dim <= 0) return 0;
+    const abs = Math.abs(overshoot);
+    return Math.sign(overshoot) * (abs * dim * c) / (dim + c * abs);
+}
+
+/** Apple UIScrollView deceleration projection: velocity in px/ms → extra travel in px. */
+export function projectMomentum(vPxPerMs, d = 0.998) {
+    return (vPxPerMs * d) / (1 - d);
+}
+
+/** Safe pointer capture helpers (synthetic test PointerEvents throw NotFoundError). */
+export function tryCapture(el, pointerId) {
+    try { el?.setPointerCapture?.(pointerId); } catch { /* synthetic event */ }
+}
+export function tryRelease(el, pointerId) {
+    try { if (el?.hasPointerCapture?.(pointerId)) el.releasePointerCapture(pointerId); } catch { /* */ }
+}
+
+/** Velocity-scaled release duration (140–260ms) so brisk flicks settle crisply. */
+export function releaseDuration(dist, vPxPerMs, base = MOTION.dur) {
+    const speed = Math.abs(vPxPerMs);
+    if (speed > 0.35 && dist > 0) {
+        return Math.max(140, Math.min(260, Math.round(dist / Math.max(speed * 1.15, 0.8))));
+    }
+    return Math.max(140, Math.min(260, base));
+}
 /** Resolves after two frames (or 100ms in a window that stops drawing). */
 export const twoFrames = () => new Promise(resolve => {
     const t = setTimeout(resolve, 100);
@@ -393,13 +424,17 @@ export async function setInspector(want, { persist = true } = {}) {
     if (want) {
         if (closing) {
             // re-opened while sliding out: turn the slide around from where it is
-            const { anim } = closing;
+            const { anim, dimAnim } = closing;
             closing = closeFlight = null; // that close is over (it returns without closing ST's drawer)
             slideSheld(() => flag.set('ag2-insp-closing', false));
-            if (moveless()) anim.cancel();
+            if (moveless()) { anim.cancel(); dimAnim?.cancel(); }
             else {
                 anim.reverse();
                 anim.finished.then(() => anim.cancel(), () => {});
+                if (dimAnim) {
+                    dimAnim.reverse();
+                    dimAnim.finished.then(() => dimAnim.cancel(), () => {});
+                }
             }
         } else if (closeFlight) {
             await closeFlight; // slid out already: let ST finish closing, then a normal open
@@ -409,30 +444,47 @@ export async function setInspector(want, { persist = true } = {}) {
         return true;
     }
     if (closing || closeFlight) return true; // already on its way out
+    return runInspectorClose(p);
+}
+
+async function runInspectorClose(p, { fromDy = null, velocity = 0 } = {}) {
+    if (closing || closeFlight) return true;
     const flight = (async () => {
         let lastExit = null;
+        let lastDimExit = null;
+        const dimEl = document.getElementById('ag2-insp-dim');
         if (p.classList.contains('openDrawer') && flag.has('ag2-insp-open') && !moveless()) {
             // Exit (DESIGN §7, choreograph): capture live translate so closing mid-open
             // transitions cleanly without snapping; the chat takes the room at once (FLIP)
             // while the panel slides out — right on desktop, down on phones.
-            const liveTr = getComputedStyle(p).translate;
+            const liveTr = fromDy != null ? `0 ${fromDy}px` : getComputedStyle(p).translate;
             const from = liveTr && liveTr !== 'none' ? liveTr : '0 0';
-            if (opening) { opening.cancel(); opening = null; }
+            if (opening) { opening.anim?.cancel(); opening.dimAnim?.cancel(); opening = null; }
+            const phone = !isDesktop();
+            const h = p.offsetHeight || window.innerHeight;
             let dur = MOTION.dur;
-            if (!isDesktop() && from !== '0 0') {
-                const y = parseFloat(from.split(' ')[1]) || 0;
-                const h = p.offsetHeight || window.innerHeight;
-                if (y > 0 && h > 0) dur = Math.max(90, Math.round(MOTION.dur * Math.max(0.25, 1 - y / h)));
+            let fromDimOp = 1;
+            if (phone) {
+                const y = fromDy != null ? fromDy : (parseFloat(from.split(' ')[1]) || 0);
+                const rem = Math.max(0, h - Math.max(0, y));
+                dur = fromDy != null
+                    ? releaseDuration(rem, velocity, MOTION.dur)
+                    : (y > 0 && h > 0 ? Math.max(90, Math.round(MOTION.dur * Math.max(0.25, 1 - y / h))) : MOTION.dur);
+                fromDimOp = dimEl ? (parseFloat(getComputedStyle(dimEl).opacity) || 0) : 0;
             }
-            const anim = p.animate([{ translate: from }, { translate: isDesktop() ? 'calc(100% + 24px) 0' : '0 100%' }],
+            const anim = p.animate([{ translate: from }, { translate: phone ? '0 100%' : 'calc(100% + 24px) 0' }],
                 { duration: dur, easing: MOTION.sheet, fill: 'forwards' });
-            const me = closing = { anim };
+            const dimAnim = phone && dimEl && !dimEl.hidden
+                ? dimEl.animate([{ opacity: fromDimOp }, { opacity: 0 }], { duration: dur, easing: MOTION.sheet, fill: 'forwards' })
+                : null;
+            const me = closing = { anim, dimAnim };
             slideSheld(() => flag.set('ag2-insp-closing'));
             let done = true;
             await Promise.race([anim.finished, new Promise(r => setTimeout(r, dur + 200))]).catch(() => { done = false; });
             if (closing !== me || !done) return false; // re-opened (reversed) or torn down
             closing = null;
             lastExit = anim; // fill: forwards keeps it off screen until ST hides it
+            lastDimExit = dimAnim;
         }
         try {
             await toggleDrawer(INSP_ID, false);
@@ -440,6 +492,9 @@ export async function setInspector(want, { persist = true } = {}) {
             // ST's class flip has run the drawer observer (a microtask): the panel is
             // display:none now, so dropping the off-screen translate cannot flash it back
             lastExit?.cancel();
+            lastDimExit?.cancel();
+            p.style.removeProperty('translate');
+            if (dimEl) { dimEl.style.removeProperty('opacity'); dimEl.hidden = true; }
             slideSheld(() => flag.set('ag2-insp-closing', false)); // no-op unless ST kept it open
         }
         restoreInspectorPin();
@@ -453,24 +508,47 @@ export async function setInspector(want, { persist = true } = {}) {
     }
     return true;
 }
-let opening = null;     // WAAPI while the inspector enters (cancellable on mid-open close)
-let closing = null;     // { anim } while the inspector slides out (reversible)
+
+let opening = null;     // { anim, dimAnim } while the inspector enters
+let closing = null;     // { anim, dimAnim } while the inspector slides out (reversible)
 let closeFlight = null; // the whole close, slide + ST closing the drawer
-/** Interruptible WAAPI entrance on `translate` (same property as exit). */
+
+/** Interruptible WAAPI entrance on `translate` (same property as exit), synced with phone dim. */
 export function animateInspectorOpen(p) {
     if (!p || moveless() || flag.has('ag2-insp-boot')) return;
-    opening?.cancel();
-    const from = isDesktop() ? '16px 0' : '0 100%';
+    if (opening) { opening.anim?.cancel(); opening.dimAnim?.cancel(); opening = null; }
+    const phone = !isDesktop();
+    const from = phone ? '0 100%' : '16px 0';
     const anim = p.animate([{ translate: from }, { translate: '0 0' }],
         { duration: MOTION.panel, easing: MOTION.sheet });
-    opening = anim;
-    const clear = () => { if (opening === anim) opening = null; };
+    const dimEl = phone ? document.getElementById('ag2-insp-dim') : null;
+    const dimAnim = dimEl && !dimEl.hidden
+        ? dimEl.animate([{ opacity: 0 }, { opacity: 1 }], { duration: MOTION.panel, easing: MOTION.sheet })
+        : null;
+    const me = opening = { anim, dimAnim };
+    const clear = () => { if (opening === me) opening = null; };
     anim.finished.then(clear, clear);
 }
+
+/** Hands the inspector sheet to a live pointer drag, returning its current visual Y offset. */
+export function grabInspectorForDrag(p) {
+    if (!p) return 0;
+    const dy = parseFloat(getComputedStyle(p).translate.split(' ')[1]) || 0;
+    if (opening) { opening.anim?.cancel(); opening.dimAnim?.cancel(); opening = null; }
+    if (closing) { closing.anim?.cancel(); closing.dimAnim?.cancel(); closing = closeFlight = null; flag.set('ag2-insp-closing', false); }
+    return dy;
+}
+
+/** Completes a phone inspector pull-to-dismiss gesture with velocity handoff. */
+export function dismissInspectorFromDrag(p, fromDy, velocity) {
+    if (!p) return Promise.resolve(false);
+    return runInspectorClose(p, { fromDy, velocity });
+}
+
 /** Shell teardown: drop any running open/exit slide. */
 export function resetInspectorMotion() {
-    opening?.cancel();
-    closing?.anim.cancel();
+    if (opening) { opening.anim?.cancel(); opening.dimAnim?.cancel(); }
+    if (closing) { closing.anim?.cancel(); closing.dimAnim?.cancel(); }
     opening = closing = closeFlight = null;
     flag.set('ag2-insp-closing', false);
 }

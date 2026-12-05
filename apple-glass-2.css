@@ -6949,6 +6949,11 @@ html body.ag2:is([data-ag2-insp-open], [data-ag2-insp-boot]):not([data-ag2-insp-
         display: none !important;
     }
 
+    html body.ag2 #ag2-insp-dim,
+    html body.ag2 #right-nav-panel .ag2-insp-grab {
+        display: none;
+    }
+
     /* --- head: segments + close --- */
     html body.ag2 #right-nav-panel .ag2-insp-head {
         flex: none;
@@ -10923,7 +10928,20 @@ html body.ag2:not(#_):not(#__) #movingDivs > .drawer-content:not(#floatingPrompt
     }
     /*ag2-light*/ html body.ag2:where([data-ag2-scheme="light"]).ag2-phone:not(#_):not(#__) #ag2-tabbar > button.ag2-on { background: rgba(0, 0, 0, 0.06); }
 
-    /* --- inspector = full-screen sheet (title / ⋯ › 角色资料) --- */
+    /* --- inspector = full-screen sheet with grabber + backdrop (title / ⋯ › 角色资料) --- */
+    html body.ag2.ag2-phone:not(#_):not(#__) #ag2-insp-dim[hidden] {
+        display: none !important;
+    }
+
+    html body.ag2.ag2-phone:not(#_):not(#__) #ag2-insp-dim {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 3004;
+        background: rgba(0, 0, 0, 0.44);
+    }
+    /*ag2-light*/ html body.ag2:where([data-ag2-scheme="light"]).ag2-phone:not(#_):not(#__) #ag2-insp-dim { background: rgba(0, 0, 0, 0.22); }
+
     html body.ag2.ag2-phone[data-ag2-insp-open]:not(#_):not(#__) #right-nav-panel.openDrawer {
         top: calc(var(--ag2-safe-t) + 8px) !important;
         bottom: 0 !important;
@@ -10937,6 +10955,36 @@ html body.ag2:not(#_):not(#__) #movingDivs > .drawer-content:not(#floatingPrompt
         -webkit-backdrop-filter: var(--ag2-blur-window) !important;
         backdrop-filter: var(--ag2-blur-window) !important;
         box-shadow: var(--ag2-rim), var(--ag2-sh3) !important;
+        transition-property: none !important;
+    }
+
+    html body.ag2.ag2-phone[data-ag2-insp-open]:not(#_):not(#__) #right-nav-panel .ag2-insp-grab {
+        display: block;
+        position: absolute;
+        top: 0;
+        left: 50%;
+        z-index: 2;
+        width: 120px;
+        height: 18px;
+        transform: translateX(-50%);
+        touch-action: none;
+    }
+
+    html body.ag2.ag2-phone[data-ag2-insp-open]:not(#_):not(#__) #right-nav-panel .ag2-insp-grab::before {
+        content: "";
+        position: absolute;
+        top: 6px;
+        left: 42px;
+        width: 36px;
+        height: 5px;
+        border-radius: 3px;
+        background: rgba(255, 255, 255, 0.28);
+    }
+    /*ag2-light*/ html body.ag2:where([data-ag2-scheme="light"]).ag2-phone[data-ag2-insp-open]:not(#_):not(#__) #right-nav-panel .ag2-insp-grab::before { background: rgba(0, 0, 0, 0.14); }
+
+    html body.ag2.ag2-phone[data-ag2-insp-open]:not(#_):not(#__) #right-nav-panel .ag2-insp-head {
+        padding-top: 18px;
+        touch-action: none;
     }
 
     html body.ag2.ag2-phone[data-ag2-insp-open]:not(#_):not(#__) #right-nav-panel .ag2-insp-ib {

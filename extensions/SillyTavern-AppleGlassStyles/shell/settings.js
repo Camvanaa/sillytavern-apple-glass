@@ -19,7 +19,7 @@
 // the sheet below the head (same CSS variables as the window). Drag the grabber / head down
 // to dismiss.
 
-import { ctx, h, guard, closeSelect2s, toggleDrawer, SET_PANELS, pageOfPanel, isPhone, thumb, personaAvatar, nativeSelectOpen, tavernHelperModalOpen, paintRanges, paintOneRange, current, flag, MOTION, reducedMotion } from './util.js?v=20261204TT23';
+import { ctx, h, guard, closeSelect2s, toggleDrawer, SET_PANELS, pageOfPanel, isPhone, thumb, personaAvatar, nativeSelectOpen, tavernHelperModalOpen, paintRanges, paintOneRange, current, flag, MOTION, reducedMotion, rubberband, projectMomentum, tryCapture, tryRelease, releaseDuration } from './util.js?v=20261204TT23';
 // linked to the running shell? (util.current)
 export { SHELL } from './util.js?v=20261204TT23';
 import { icon } from './icons.js?v=20261204TT23';
@@ -818,6 +818,7 @@ function dragDismiss(handle) {
         activeDragCleanup?.(); // a new pointer takes over the current presentation position
         dragging = true;
         const pointerId = e.pointerId;
+        tryCapture(handle, pointerId);
         const y0 = e.clientY - startDy;
         const t0 = performance.now();
         let dy = startDy;
@@ -826,15 +827,16 @@ function dragDismiss(handle) {
         flag.set('ag2-sheet-drag');
         const move = ev => {
             if (ev.pointerId !== pointerId) return;
-            // upward past the rest position: rubber band (resistance grows), not a hard stop
+            // upward past the rest position: Apple rubber-band curve (asymptotic resistance)
             const raw = ev.clientY - y0;
-            dy = raw >= 0 ? raw : -Math.sqrt(-raw) * 2;
+            dy = raw >= 0 ? raw : rubberband(raw, Math.min(dragSheetH || 240, 240), 0.45);
             sheetOffset(dy);
             const now = performance.now();
             samples.push([now, ev.clientY]);
             while (samples.length > 2 && now - samples[0][0] > 100) samples.shift();
         };
         const cleanup = (keepPosition = false) => {
+            tryRelease(handle, pointerId);
             window.removeEventListener('pointermove', move);
             window.removeEventListener('pointerup', up);
             window.removeEventListener('pointercancel', cancel);
@@ -849,14 +851,19 @@ function dragDismiss(handle) {
         const cancel = ev => { if (ev.pointerId === pointerId) cleanup(); };
         const up = ev => {
             if (ev.pointerId !== pointerId) return;
-            // Velocity of the release itself: the last ~100ms of this pointer's movement
-            // (a slow drag that ends in a flick dismisses; one that stops does not).
+            // Velocity of the release itself: last ~100ms + Apple deceleration projection.
             const now = performance.now();
             const s0 = samples.find(s => now - s[0] <= 100) || [now, ev.clientY];
             const v = (ev.clientY - s0[1]) / Math.max(16, now - s0[0]); // px/ms
-            const dismiss = dy > 120 || (dy > 16 && v > 0.11);
+            const sheetH = dragSheetH || innerHeight;
+            const projected = dy + projectMomentum(v);
+            const dismiss = dy > 16 && (
+                v > 0.11
+                || (projected > sheetH * 0.42 && v >= -0.15)
+                || (dy > Math.min(120, sheetH * 0.28) && v >= -0.2)
+            );
             cleanup(true);
-            settleDrag(dy, dismiss);
+            settleDrag(dy, dismiss, v);
         };
         activeDragCleanup = cleanup;
         window.addEventListener('pointermove', move);
@@ -866,24 +873,26 @@ function dragDismiss(handle) {
     });
 }
 
-function settleDrag(from, dismiss) {
-    if (document.body.classList.contains('reduced-motion') || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+function settleDrag(from, dismiss, v = 0) {
+    if (reducedMotion()) {
         sheetOffset();
         flag.set('ag2-sheet-drag', false);
         if (dismiss) close({ motion: false });
         return;
     }
     const to = dismiss ? Math.max(from, innerHeight) : 0;
+    const dur = releaseDuration(Math.abs(to - from), v, MOTION.dur);
+    const easing = dismiss ? MOTION.sheet : ((from < -6 || Math.abs(v) > 0.45) ? MOTION.snap : MOTION.ease);
     let cancelled = false;
     sheetOffset(from);
     const start = performance.now();
     const animations = [...translated].map(node => node.animate(
         [{ translate: `0 ${from}px` }, { translate: `0 ${to}px` }],
-        { duration: MOTION.dur, easing: MOTION.ease, fill: 'forwards' },
+        { duration: dur, easing, fill: 'forwards' },
     ));
-    if (dim) animations.push(dim.animate([{ opacity: dimAt(from) }, { opacity: dismiss ? 0 : 1 }], { duration: MOTION.dur, easing: MOTION.ease, fill: 'forwards' }));
+    if (dim) animations.push(dim.animate([{ opacity: dimAt(from) }, { opacity: dismiss ? 0 : 1 }], { duration: dur, easing: MOTION.ease, fill: 'forwards' }));
     // One release timestamp for both surfaces, rather than each animation waiting for
-    // its first render opportunity before starting the 200ms clock.
+    // its first render opportunity before starting the clock.
     for (const animation of animations) animation.startTime = start;
     const cleanup = () => {
         cancelled = true;
@@ -897,7 +906,7 @@ function settleDrag(from, dismiss) {
     window.addEventListener('blur', cleanup);
     Promise.race([
         Promise.all(animations.map(animation => animation.finished)),
-        new Promise(resolve => setTimeout(resolve, 400)), // stalled animation clock (see phoneMotion)
+        new Promise(resolve => setTimeout(resolve, dur + 200)), // stalled animation clock (see phoneMotion)
     ]).then(() => {
         if (cancelled) return;
         cleanup();
