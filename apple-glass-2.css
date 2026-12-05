@@ -538,13 +538,8 @@ html body.ag2 #ag2-shell .ag2-ib {
     }
 }
 html body.ag2 #ag2-shell .ag2-ib:active {
-    background: var(--ag2-f4);
-    color: var(--ag2-l1);
-    transition-duration: var(--ag2-dur-press);
-}
-
-html body.ag2 #ag2-shell .ag2-ib:active {
     background: var(--ag2-f3);
+    color: var(--ag2-l1);
     transition-duration: var(--ag2-dur-press);
 }
 
@@ -3129,7 +3124,6 @@ html body.ag2.immersive-mode:not(#_):not(#__) #ap-jump-latest {
         backdrop-filter: var(--ag2-blur-float) !important;
         box-shadow: var(--ag2-rim), var(--ag2-sh2) !important;
         font-size: 15px;
-        transition: box-shadow var(--ag2-dur) ease;
     }
 
     html body.ag2:not(#_):not(#__) #send_form.ag2-multi #nonQRFormItems {
@@ -3350,7 +3344,7 @@ html body.ag2.immersive-mode:not(#_):not(#__) #ap-jump-latest {
         font-size: 17px !important;
         opacity: 1 !important;
         filter: none !important;
-        transition: background-color var(--ag2-dur) ease, color var(--ag2-dur) ease, box-shadow var(--ag2-dur) ease;
+        transition: background-color var(--ag2-dur) ease, color var(--ag2-dur) ease;
     }
 
     /* Slots that stay (no 42–68px jump of the model capsule): ST hides 发送 · 继续 · 代写 while
@@ -4088,7 +4082,6 @@ html body.ag2:not(#_):not(#__) #ag2-settings .ag2-sty-th {
     border-radius: 10px;
     background: rgba(0, 0, 0, 0.28);
     box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.1);
-    transition: box-shadow var(--ag2-dur) ease;
 }
 /*ag2-light*/ html body.ag2:where([data-ag2-scheme="light"]):not(#_):not(#__) #ag2-settings .ag2-sty-th { background: rgba(118, 118, 128, 0.1); box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.09); }
 
@@ -4173,7 +4166,6 @@ html body.ag2:not(#_):not(#__) #ag2-settings .ag2-sch-th {
     height: 46px;
     overflow: hidden;
     border-radius: 9px;
-    transition: box-shadow var(--ag2-dur) ease;
 }
 
 /* hairline above the painted window (an inset shadow would sit under it) */
@@ -6813,10 +6805,6 @@ html body.ag2:is([data-ag2-insp-open], [data-ag2-insp-boot]):not([data-ag2-insp-
 }
 
 @media screen { /* desktop + phone since P5 (§5.9 overrides the geometry) */
-    html body.ag2:not(#_):not(#__) #sheld {
-        transition: none; /* util.slideSheld (FLIP), see §2 */
-    }
-
     /* the tool capsule sits left of the inspector in both forms; the title capsule
        leaves room for it */
     html body.ag2:is([data-ag2-insp-open], [data-ag2-insp-boot]):not([data-ag2-insp-closing]) #ag2-tools {
@@ -7271,11 +7259,6 @@ html body.ag2:is([data-ag2-insp-open], [data-ag2-insp-boot]):not([data-ag2-insp-
             background: var(--ag2-f2);
         }
     }
-    html body.ag2 #right-nav-panel .ag2-insp-actions > button:active {
-        background: var(--ag2-f2);
-        transition-duration: var(--ag2-dur-press);
-    }
-
     html body.ag2 #right-nav-panel .ag2-insp-actions > button:active {
         background: var(--ag2-f4);
         transition-duration: var(--ag2-dur-press);
@@ -9224,7 +9207,6 @@ html body.ag2:not(#_):not(#__) dialog.popup .avatars_inline .avatar {
     border-radius: 12px !important;
     background: var(--ag2-f4);
     box-shadow: inset 0 0 0 0.5px var(--ag2-sep-strong) !important;
-    transition: box-shadow var(--ag2-dur) ease;
 }
 
 html body.ag2:not(#_):not(#__) dialog.popup .persona-list .avatar.is_active {
@@ -9280,7 +9262,7 @@ html body.ag2:not(#_):not(#__) dialog.popup .popup-controls .menu_button {
     font-size: var(--ag2-fs-sub);
     font-weight: 600;
     white-space: nowrap;
-    transition: background-color var(--ag2-dur) ease, filter var(--ag2-dur) ease;
+    transition: background-color var(--ag2-dur) ease;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -11475,12 +11457,6 @@ html body.ag2:not(#_):not(#__) #movingDivs > .drawer-content:not(#floatingPrompt
         font: 500 14px / 1 var(--ag2-font);
     }
 
-    html body.ag2.ag2-phone.ag2:not(#_):not(#__) #WorldInfo.ag2-worldbook-enhanced #world_popup > .flex-container:has(#world_info_search) {
-        display: grid !important;
-        grid-template-columns: 40px minmax(0, 1fr) 100px 40px;
-        gap: 8px !important;
-    }
-
     html body.ag2.ag2-phone.ag2:not(#_):not(#__) #WorldInfo.ag2-worldbook-enhanced #world_popup :is(#world_popup_new, #world_info_search, #world_info_sort_order, #world_refresh) {
         order: 0;
         width: 100% !important;
@@ -11681,10 +11657,6 @@ html body.ag2:not(#_):not(#__) #movingDivs > .drawer-content:not(#floatingPrompt
         justify-content: space-between !important;
     }
 
-    html body.ag2.ag2-phone.ag2:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry .world_entry_edit .flexGap10 > div > .justifySpaceBetween:has(label.checkbox_label) {
-        min-height: 44px;
-    }
-
     html body.ag2.ag2-phone.ag2:not(#_):not(#__) #WorldInfo #world_popup_entries_list .world_entry .world_entry_edit .flexGap10:has(select[name="characterFilter"]) {
         margin-top: 16px;
         gap: 16px !important;
@@ -11710,18 +11682,6 @@ html body.ag2:not(#_):not(#__) #movingDivs > .drawer-content:not(#floatingPrompt
     html body.ag2.ag2-phone.ag2:not(#_):not(#__) #left-nav-panel #respective-ranges-and-temps .range-block-counter input {
         height: 40px !important;
         font-size: 16px !important;
-    }
-
-    html body.ag2.ag2-phone.ag2:not(#_):not(#__) #WorldInfo #wiTopBlock {
-        gap: 16px !important;
-        margin: 8px 0 20px !important;
-    }
-
-    html body.ag2.ag2-phone.ag2:not(#_):not(#__) #WorldInfo #wiTopBlock > .range-block {
-        margin: 0 !important;
-        padding: 8px 14px !important;
-        border-radius: 18px !important;
-        box-shadow: none !important;
     }
 
     html body.ag2.ag2-phone.ag2:not(#_):not(#__) #WorldInfo #wiTopBlock > .range-block:has(.inline-drawer) {
