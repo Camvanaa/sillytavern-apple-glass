@@ -17,7 +17,7 @@
 import { icon } from './icons.js?v=20261204TT23';
 import { openMenu, closeMenu } from './menu.js?v=20261204TT23';
 import { local } from './store.js?v=20261204TT23';
-import { ctx, h, guard, clickSt, isDesktop, INSP_ID, setInspector, restoreInspectorPin, getCurrentChatId, toDate, isFloatingOpen, flag, fmtNum, slideSheld } from './util.js?v=20261204TT23';
+import { ctx, h, guard, clickSt, isDesktop, INSP_ID, setInspector, animateInspectorOpen, restoreInspectorPin, getCurrentChatId, toDate, isFloatingOpen, flag, fmtNum, slideSheld } from './util.js?v=20261204TT23';
 // linked to the running shell? (util.current)
 export { SHELL } from './util.js?v=20261204TT23';
 import { guarded } from './index.js?v=20261204TT23';
@@ -33,6 +33,7 @@ let resyncKey = '';
 let raf = 0;
 let mq = null;
 let ui = {};
+let wasOpen = false;
 
 const $id = id => document.getElementById(id);
 const pad = n => String(n).padStart(2, '0');
@@ -205,6 +206,7 @@ export function unmount() {
         restoreInspectorPin();
     }
     flag.set('ag2-insp-open', false);
+    wasOpen = false;
     panel = null;
     ui = {};
 }
@@ -214,11 +216,16 @@ export function sync() {
     if (!mounted) return;
     // both layouts: desktop column / floating panel, phone full-screen sheet (§5.9)
     const open = panel.classList.contains('openDrawer');
+    const justOpened = open && !wasOpen;
+    wasOpen = open;
     slideSheld(() => flag.set('ag2-insp-open', open)); // #sheld follows by FLIP (util)
     if (open) panel.classList.add('pinnedOpen');
     const t = document.querySelector('#ag2-tools [data-act="insp"]');
     if (t) { t.setAttribute('aria-pressed', String(open)); t.classList.toggle('ag2-on', open); }
-    if (open) render();
+    if (open) {
+        render();
+        if (justOpened) animateInspectorOpen(panel);
+    }
 }
 
 function schedule() {

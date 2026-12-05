@@ -412,15 +412,24 @@ export async function setInspector(want, { persist = true } = {}) {
     const flight = (async () => {
         let lastExit = null;
         if (p.classList.contains('openDrawer') && flag.has('ag2-insp-open') && !moveless()) {
-            // Exit (DESIGN §7, choreograph): the chat takes the room at once (FLIP) while the
-            // panel slides out — right on desktop, down on phones — shorter than the 280ms
-            // entry. ST closes the drawer after it: the panel keeps its open styling till gone.
-            const anim = p.animate([{ translate: '0 0' }, { translate: isDesktop() ? 'calc(100% + 24px) 0' : '0 100%' }],
-                { duration: MOTION.dur, easing: MOTION.sheet, fill: 'forwards' });
+            // Exit (DESIGN §7, choreograph): capture live translate so closing mid-open
+            // transitions cleanly without snapping; the chat takes the room at once (FLIP)
+            // while the panel slides out — right on desktop, down on phones.
+            const liveTr = getComputedStyle(p).translate;
+            const from = liveTr && liveTr !== 'none' ? liveTr : '0 0';
+            if (opening) { opening.cancel(); opening = null; }
+            let dur = MOTION.dur;
+            if (!isDesktop() && from !== '0 0') {
+                const y = parseFloat(from.split(' ')[1]) || 0;
+                const h = p.offsetHeight || window.innerHeight;
+                if (y > 0 && h > 0) dur = Math.max(90, Math.round(MOTION.dur * Math.max(0.25, 1 - y / h)));
+            }
+            const anim = p.animate([{ translate: from }, { translate: isDesktop() ? 'calc(100% + 24px) 0' : '0 100%' }],
+                { duration: dur, easing: MOTION.sheet, fill: 'forwards' });
             const me = closing = { anim };
             slideSheld(() => flag.set('ag2-insp-closing'));
             let done = true;
-            await Promise.race([anim.finished, new Promise(r => setTimeout(r, MOTION.dur + 200))]).catch(() => { done = false; });
+            await Promise.race([anim.finished, new Promise(r => setTimeout(r, dur + 200))]).catch(() => { done = false; });
             if (closing !== me || !done) return false; // re-opened (reversed) or torn down
             closing = null;
             lastExit = anim; // fill: forwards keeps it off screen until ST hides it
@@ -444,12 +453,25 @@ export async function setInspector(want, { persist = true } = {}) {
     }
     return true;
 }
+let opening = null;     // WAAPI while the inspector enters (cancellable on mid-open close)
 let closing = null;     // { anim } while the inspector slides out (reversible)
 let closeFlight = null; // the whole close, slide + ST closing the drawer
-/** Shell teardown: drop a running exit slide. */
+/** Interruptible WAAPI entrance on `translate` (same property as exit). */
+export function animateInspectorOpen(p) {
+    if (!p || moveless() || flag.has('ag2-insp-boot')) return;
+    opening?.cancel();
+    const from = isDesktop() ? '16px 0' : '0 100%';
+    const anim = p.animate([{ translate: from }, { translate: '0 0' }],
+        { duration: MOTION.panel, easing: MOTION.sheet });
+    opening = anim;
+    const clear = () => { if (opening === anim) opening = null; };
+    anim.finished.then(clear, clear);
+}
+/** Shell teardown: drop any running open/exit slide. */
 export function resetInspectorMotion() {
+    opening?.cancel();
     closing?.anim.cancel();
-    closing = closeFlight = null;
+    opening = closing = closeFlight = null;
     flag.set('ag2-insp-closing', false);
 }
 

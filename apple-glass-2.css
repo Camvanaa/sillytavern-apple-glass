@@ -1210,7 +1210,7 @@ html body.ag2:not(.ag2-phone)[data-ag2-welcome] :is(#ag2-title, #ag2-tools) {
 
 /* == 5.8 · Menus (popover) == */
 
-html body.ag2 :is(#ag2-shell, #ag2-layer) .ag2-menu {
+html body.ag2 :is(#ag2-shell, #ag2-layer) :is(.ag2-menu, .ag2-menu-out) {
     position: fixed;
     z-index: 1;
     display: flex;
@@ -1227,16 +1227,20 @@ html body.ag2 :is(#ag2-shell, #ag2-layer) .ag2-menu {
     -webkit-backdrop-filter: var(--ag2-blur-menu);
     backdrop-filter: var(--ag2-blur-menu);
     box-shadow: var(--ag2-rim), var(--ag2-sh3);
-    animation: ag2-pop var(--ag2-dur) var(--ag2-ease);
+    opacity: 1;
+    transform: none;
+    transition: opacity 180ms var(--ag2-ease), transform 180ms var(--ag2-ease);
 }
 
-html body.ag2 :is(#ag2-shell, #ag2-layer) .ag2-menu > * {
+@starting-style {
+    html body.ag2 :is(#ag2-shell, #ag2-layer) .ag2-menu {
+        opacity: 0;
+        transform: scale(0.95);
+    }
+}
+
+html body.ag2 :is(#ag2-shell, #ag2-layer) :is(.ag2-menu, .ag2-menu-out) > * {
     flex-shrink: 0; /* a capped menu scrolls; its rows keep their height */
-}
-
-@keyframes ag2-pop {
-    from { opacity: 0; transform: scale(0.97); }
-    to { opacity: 1; transform: none; }
 }
 
 html body.ag2 :is(#ag2-shell, #ag2-layer) .ag2-menu-item {
@@ -3506,13 +3510,16 @@ html body.ag2[data-ag2-wand-open]:not(#_):not(#__) #extensionsMenu {
     overflow-x: hidden;
     overflow-y: auto;
     transform-origin: 0 0;
-    animation: ag2-wand-pop var(--ag2-dur) var(--ag2-ease);
+    /* ST pins transform / opacity (Popper, fadeIn) with inline styles, beaten above by
+       !important. The independent `scale` is free and transitions interruptibly via @starting-style. */
+    scale: 1;
+    transition: scale 180ms var(--ag2-ease);
 }
 
-/* ST pins transform / opacity (Popper, fadeIn) with inline styles, beaten above by
-   !important — which also beats any animation of them. The independent `scale` is free. */
-@keyframes ag2-wand-pop {
-    from { scale: 0.97; }
+@starting-style {
+    html body.ag2[data-ag2-wand-open]:not(#_):not(#__) #extensionsMenu {
+        scale: 0.96;
+    }
 }
 
 /* Third-party labels are bare text nodes (no ellipsis possible): long ones wrap instead of
@@ -6880,13 +6887,6 @@ html body.ag2:is([data-ag2-insp-open], [data-ag2-insp-boot]):not([data-ag2-insp-
         color: var(--ag2-l1);
         font-size: var(--ag2-fs-body);
         opacity: 1 !important;
-        animation: ag2-insp-in var(--ag2-dur-panel) var(--ag2-ease-sheet);
-    }
-
-    @keyframes ag2-insp-in {
-        /* Opaque throughout to mask ST's editor; preserve the verified 16px entry. */
-        from { transform: translateX(16px); }
-        to { transform: none; }
     }
 
     /* Closing (util.setInspector): the panel slides out (WAAPI translate, 200ms) while the
@@ -10681,11 +10681,36 @@ html body.ag2:not(#_):not(#__) #movingDivs > .drawer-content:not(#floatingPrompt
         right: calc(10px + var(--ag2-safe-r));
     }
 
-    /* ⋯ ⇄ × (R3a task 1): the glyph is swapped in JS; it fades + un-rotates in on every
-       change (§7: --ag2-dur; the reduced-motion catch-all zeroes the animation). Only while
-       .ag2-swap is set (phone.js setMoreIcon): not when the button appears with a chat. */
-    html body.ag2.ag2-phone:not(#_):not(#__) #ag2-ph-more.ag2-swap svg {
-        animation: ag2-ph-more-in var(--ag2-dur) var(--ag2-ease);
+    /* ⋯ ⇄ × (phone more button): two persistent icon layers transitioned on .ag2-open
+       so rapid taps interrupt cleanly mid-flight and list → chat never replays an animation. */
+    html body.ag2.ag2-phone:not(#_):not(#__) #ag2-ph-more > span {
+        position: absolute;
+        inset: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        pointer-events: none;
+        transition: opacity var(--ag2-dur) var(--ag2-ease), transform var(--ag2-dur) var(--ag2-ease);
+    }
+
+    html body.ag2.ag2-phone:not(#_):not(#__) #ag2-ph-more .ag2-more-i {
+        opacity: 1;
+        transform: none;
+    }
+
+    html body.ag2.ag2-phone:not(#_):not(#__) #ag2-ph-more .ag2-x-i {
+        opacity: 0;
+        transform: rotate(-90deg) scale(0.72);
+    }
+
+    html body.ag2.ag2-phone:not(#_):not(#__) #ag2-ph-more.ag2-open .ag2-more-i {
+        opacity: 0;
+        transform: rotate(90deg) scale(0.72);
+    }
+
+    html body.ag2.ag2-phone:not(#_):not(#__) #ag2-ph-more.ag2-open .ag2-x-i {
+        opacity: 1;
+        transform: none;
     }
 
     html body.ag2.ag2-phone:not(#_):not(#__) #ag2-title {
@@ -10912,7 +10937,6 @@ html body.ag2:not(#_):not(#__) #movingDivs > .drawer-content:not(#floatingPrompt
         -webkit-backdrop-filter: var(--ag2-blur-window) !important;
         backdrop-filter: var(--ag2-blur-window) !important;
         box-shadow: var(--ag2-rim), var(--ag2-sh3) !important;
-        animation: ag2-sheet-up var(--ag2-dur-panel) var(--ag2-ease-sheet);
     }
 
     html body.ag2.ag2-phone[data-ag2-insp-open]:not(#_):not(#__) #right-nav-panel .ag2-insp-ib {
@@ -14534,12 +14558,6 @@ html:has(> body.ag2:not(#_):not(#__)) {
     overscroll-behavior-y: none; /* vertical only: horizontal back/forward swipes stay */
 }
 
-/* R3a task 1: phone ⋯/× glyph swap animation (§5.9). */
-@keyframes ag2-ph-more-in {
-    from { opacity: 0; transform: rotate(-90deg) scale(0.72); }
-    to { opacity: 1; transform: none; }
-}
-
 /* == 13.1 · Shared native controls and gesture state == */
 /* Non-inherited geometry variable written directly on #ag2-title (chrome.js), its only reader. */
 @property --ag2-tools-w {
@@ -14947,7 +14965,7 @@ html body.ag2:not(#_):not(#__):not(#_tools) :is(#floatingPrompt, #cfgConfig) .in
         height: 44px !important;
         font-size: 17px !important;
     }
-    html body.ag2.ag2-phone:not(#_):not(#__):not(#_tools) #ag2-message-actions {
+    html body.ag2.ag2-phone:not(#_):not(#__):not(#_tools) :is(#ag2-message-actions, .ag2-msg-menu) {
         width: min(300px, calc(100vw - 32px));
         max-height: calc(var(--ag2-ph-h) - 100px);
         overflow-y: auto;
@@ -14955,7 +14973,7 @@ html body.ag2:not(#_):not(#__):not(#_tools) :is(#floatingPrompt, #cfgConfig) .in
         border-radius: 20px;
         background: var(--ag2-grouped-surface);
     }
-    html body.ag2.ag2-phone:not(#_):not(#__):not(#_tools) #ag2-message-actions .ag2-menu-item {
+    html body.ag2.ag2-phone:not(#_):not(#__):not(#_tools) :is(#ag2-message-actions, .ag2-msg-menu) .ag2-menu-item {
         height: auto;
         min-height: 46px;
         padding: 10px 0;
@@ -14964,10 +14982,10 @@ html body.ag2:not(#_):not(#__):not(#_tools) :is(#floatingPrompt, #cfgConfig) .in
         border-radius: 0;
         white-space: normal; /* no hover on a phone: a cut-off third-party label can't be read */
     }
-    html body.ag2.ag2-phone:not(#_):not(#__):not(#_tools) #ag2-message-actions .ag2-menu-label {
+    html body.ag2.ag2-phone:not(#_):not(#__):not(#_tools) :is(#ag2-message-actions, .ag2-msg-menu) .ag2-menu-label {
         overflow-wrap: anywhere;
     }
-    html body.ag2.ag2-phone:not(#_):not(#__):not(#_tools) #ag2-message-actions .ag2-menu-item + .ag2-menu-item {
+    html body.ag2.ag2-phone:not(#_):not(#__):not(#_tools) :is(#ag2-message-actions, .ag2-msg-menu) .ag2-menu-item + .ag2-menu-item {
         box-shadow: inset 0 0.5px 0 var(--ag2-sep);
     }
     html body.ag2.ag2-phone:not(#_):not(#__):not(#_tools) :is(#floatingPrompt, #cfgConfig, #logprobsViewer, #completion_prompt_manager_popup) {
