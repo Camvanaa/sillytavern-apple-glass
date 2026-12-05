@@ -70,16 +70,17 @@ html body.ag2 {
     --ag2-accent-hover: color-mix(in srgb, var(--ag2-accent) 82%, white);
     --ag2-accent-soft: color-mix(in srgb, var(--ag2-accent) 20%, transparent);
 
-    /* Materials (§6). Blur values are paired with their surface; small controls
-       never blur (§7 budget). */
-    --ag2-mat-side: rgba(30, 30, 36, 0.50);      /* sidebar, inspector */
-    --ag2-mat-float: rgba(40, 40, 47, 0.56);     /* floating capsules, composer */
-    --ag2-mat-window: rgba(28, 28, 33, 0.80);    /* settings window */
-    --ag2-mat-menu: rgba(44, 44, 51, 0.82);      /* menus, popovers */
-    --ag2-blur-side: saturate(200%) blur(50px);
-    --ag2-blur-float: saturate(190%) blur(30px);
-    --ag2-blur-window: saturate(190%) blur(50px);
-    --ag2-blur-menu: saturate(190%) blur(50px);
+    /* Materials (§6, [B2]). Tiered blur radii (window 40 > menu 36 > side 32 > float 20)
+       preserve depth hierarchy while cutting compositor blur cost; slightly higher glass
+       backing alpha keeps labels legible over busy wallpapers. Small controls never blur. */
+    --ag2-mat-side: rgba(30, 30, 36, 0.56);      /* sidebar, inspector */
+    --ag2-mat-float: rgba(38, 38, 45, 0.62);     /* floating capsules, composer */
+    --ag2-mat-window: rgba(28, 28, 33, 0.84);    /* settings window */
+    --ag2-mat-menu: rgba(42, 42, 50, 0.86);      /* menus, popovers */
+    --ag2-blur-side: saturate(185%) blur(32px);
+    --ag2-blur-float: saturate(185%) blur(20px);
+    --ag2-blur-window: saturate(190%) blur(40px);
+    --ag2-blur-menu: saturate(190%) blur(36px);
     /* fast_ui_mode / body.no-blur: opaque equivalents of the materials above */
     --ag2-solid-side: rgb(30, 30, 36);
     --ag2-solid-float: rgb(40, 40, 47);
@@ -183,17 +184,17 @@ html body.ag2[data-ag2-scheme="light"] {
     --ag2-accent-hover: color-mix(in srgb, var(--ag2-accent) 86%, black);
     --ag2-accent-soft: color-mix(in srgb, var(--ag2-accent) 15%, transparent);
 
-    --ag2-mat-side: rgba(246, 246, 249, 0.62);
-    --ag2-mat-float: rgba(252, 252, 254, 0.7);
-    --ag2-mat-window: rgba(242, 242, 247, 0.84);
-    --ag2-mat-menu: rgba(250, 250, 252, 0.86);
+    --ag2-mat-side: rgba(246, 246, 249, 0.68);
+    --ag2-mat-float: rgba(252, 252, 254, 0.76);
+    --ag2-mat-window: rgba(242, 242, 247, 0.88);
+    --ag2-mat-menu: rgba(250, 250, 252, 0.90);
     --ag2-solid-side: rgb(242, 242, 246);
     --ag2-solid-float: rgb(252, 252, 254);
     --ag2-solid-window: rgb(242, 242, 247);
     --ag2-grouped-surface: rgb(255, 255, 255);
     --ag2-solid-menu: rgb(252, 252, 253);
 
-    --ag2-rim: inset 0 0 0 0.5px rgba(0, 0, 0, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+    --ag2-rim: inset 0 0 0 0.5px rgba(0, 0, 0, 0.11), inset 0 1px 0 rgba(255, 255, 255, 0.82);
     --ag2-sh1: 0 1px 2px rgba(0, 0, 0, 0.1);
     --ag2-sh2: 0 8px 28px rgba(0, 0, 0, 0.1), 0 1px 3px rgba(0, 0, 0, 0.08);
     --ag2-sh3: 0 30px 80px rgba(0, 0, 0, 0.2), 0 8px 22px rgba(0, 0, 0, 0.1);
