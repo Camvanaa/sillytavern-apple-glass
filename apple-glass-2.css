@@ -444,6 +444,10 @@ html body.ag2[data-ag2-side-collapsed] :is(#sheld, #ag2-title, #ag2-tools, #ag2-
         justify-items: stretch !important;
         padding-top: 72px !important;
         padding-inline: max(var(--ag2-pad), calc((100% - var(--ag2-read-width)) / 2)) !important;
+        /* Native scrollIntoView / keyboard focus cannot see our floating capsules and
+           composer. Keep their covered (and faded) regions out of scroll targets. */
+        scroll-padding-top: max(72px, calc(var(--ag2-fade-top) + 10px)) !important;
+        scroll-padding-bottom: max(calc(var(--ag2-dock-h, 112px) + 24px), calc(var(--ag2-fade-bottom) + 24px)) !important;
         background: none !important;
         backdrop-filter: none !important;
         -webkit-backdrop-filter: none !important;
@@ -2988,7 +2992,9 @@ html body.ag2.immersive-mode:not(#_):not(#__) #ap-jump-latest {
         color: var(--ag2-l1) !important;
     }
 
-    html body.ag2:not(#_):not(#__):not(#___):not(#____) #chat .mes.smallSysMes:not([data-ag2-editing]).ag2-ssb-open .mes_text {
+    /* Interactive/media receipts are not plain post-choice echoes. Never line-clamp
+       their card, code, table or controls; ordinary text retains variant C. */
+    html body.ag2:not(#_):not(#__):not(#___):not(#____) #chat .mes.smallSysMes:not([data-ag2-editing]):is(.ag2-ssb-open, [data-ag2-rich]) .mes_text {
         -webkit-line-clamp: unset;
         display: block;
         overflow: visible;
@@ -2997,13 +3003,17 @@ html body.ag2.immersive-mode:not(#_):not(#__) #ap-jump-latest {
         text-align: left;
     }
 
-    html body.ag2:not(#_):not(#__):not(#___):not(#____) #chat .mes.smallSysMes:not([data-ag2-editing]).ag2-ssb-open > .mes_block {
+    html body.ag2:not(#_):not(#__):not(#___):not(#____) #chat .mes.smallSysMes:not([data-ag2-editing]):is(.ag2-ssb-open, [data-ag2-rich]) > .mes_block {
         width: 100%;
     }
 
+    html body.ag2:not(#_):not(#__):not(#___):not(#____) #chat .mes.smallSysMes[data-ag2-rich] .mes_text {
+        cursor: default;
+    }
+
     /* the hairlines fade out while expanded (the text is no longer “on a line”) */
-    html body.ag2:not(#_):not(#__):not(#___):not(#____) #chat .mes.smallSysMes:not([data-ag2-editing]).ag2-ssb-open::after,
-    html body.ag2:not(#_):not(#__):not(#___):not(#____) #chat .mes.smallSysMes:not([data-ag2-editing]).ag2-ssb-open > .swipeRightBlock::before {
+    html body.ag2:not(#_):not(#__):not(#___):not(#____) #chat .mes.smallSysMes:not([data-ag2-editing]):is(.ag2-ssb-open, [data-ag2-rich])::after,
+    html body.ag2:not(#_):not(#__):not(#___):not(#____) #chat .mes.smallSysMes:not([data-ag2-editing]):is(.ag2-ssb-open, [data-ag2-rich]) > .swipeRightBlock::before {
         opacity: 0 !important;
     }
 
@@ -6979,7 +6989,8 @@ html body.ag2:is([data-ag2-insp-open], [data-ag2-insp-boot]):not([data-ag2-insp-
         box-shadow: var(--ag2-rim), var(--ag2-sh2) !important;
         color: var(--ag2-l1);
         font-size: var(--ag2-fs-body);
-        opacity: 1 !important;
+        /* Normal priority lets the reduced-motion WAAPI fade own presentation. */
+        opacity: 1;
     }
 
     /* Closing (util.setInspector): the panel slides out (WAAPI translate, 200ms) while the

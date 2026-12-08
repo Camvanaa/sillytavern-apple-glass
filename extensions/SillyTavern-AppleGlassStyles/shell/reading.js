@@ -65,16 +65,28 @@ function speaker(m) {
     return `${m.is_user ? 'u' : 'c'}:${m.is_system ? 's' : ''}:${m.name ?? ''}:${m.force_avatar ?? ''}`;
 }
 
-/** Tracks `.edit_textarea` strictly on `.smallSysMes` nodes (never normal streamed messages),
- *  replacing 27 `#chat .mes.smallSysMes:has(.edit_textarea)` CSS selectors with `data-ag2-editing`. */
+/** Tracks editing and rich content strictly on `.smallSysMes` (never normal streamed
+ *  messages). Late extension cards must not inherit the plain receipt's line clamp
+ *  or button semantics. Keep the narrow observer, not whole-chat :has() selectors. */
+const RICH_RECEIPT = '.TH-render, iframe, details, pre, table, img, video, audio, canvas, button, input, select, textarea, form, [contenteditable="true"]';
 let editMo = null;
 let editObserved = new WeakSet();
-function syncReceiptEditing(mes) {
-    if (!mes?.isConnected) return;
-    const editing = !!mes.querySelector('.edit_textarea');
-    if (editing) mes.setAttribute('data-ag2-editing', '');
-    else mes.removeAttribute('data-ag2-editing');
+function clearReceiptToggle(mes, txt) {
+    mes.removeAttribute('data-ag2-clamp');
+    if (txt) for (const attr of ['data-ag2-clamp', 'role', 'tabindex', 'aria-expanded', 'title']) txt.removeAttribute(attr);
 }
+
+function syncReceiptContent(mes) {
+    const editing = !!mes.querySelector('.edit_textarea');
+    const txt = mes.querySelector('.mes_text');
+    const rich = !editing && !!txt?.querySelector(RICH_RECEIPT);
+    mes.toggleAttribute('data-ag2-editing', editing);
+    mes.toggleAttribute('data-ag2-rich', rich);
+    if (rich) mes.classList.remove('ag2-ssb-open');
+    if (rich || editing) clearReceiptToggle(mes, txt);
+    return { editing, rich, txt };
+}
+
 function watchReceiptEdit(mes) {
     if (!mes || editObserved.has(mes)) return;
     if (!editMo) {
@@ -82,12 +94,13 @@ function watchReceiptEdit(mes) {
             const seen = new Set();
             for (const r of records) {
                 const m = r.target.nodeType === 1 ? r.target.closest?.('.mes.smallSysMes') : r.target.parentElement?.closest?.('.mes.smallSysMes');
-                if (m && !seen.has(m)) { seen.add(m); syncReceiptEditing(m); }
+                if (m?.isConnected && !seen.has(m)) { seen.add(m); syncReceiptContent(m); }
             }
+            if (seen.size) queueReceiptDecoration();
         });
     }
     editObserved.add(mes);
-    editMo.observe(mes, { childList: true, subtree: true });
+    editMo.observe(mes, { childList: true, subtree: true, characterData: true });
 }
 
 /** Re-derives ag2-day / ag2-cont / model / short time for every rendered message. */
@@ -114,10 +127,8 @@ export function decorate() {
         if (ts) setAttr(ts, 'data-ag2-time', d ? `${pad(d.getHours())}:${pad(d.getMinutes())}` : null);
         if (el.classList.contains('smallSysMes')) {
             watchReceiptEdit(el);
-            const editing = !!el.querySelector('.edit_textarea');
-            setAttr(el, 'data-ag2-editing', editing ? '' : null);
-            const txt = el.querySelector('.mes_text');
-            if (txt && !editing) receipts.push([el, txt]);
+            const { editing, rich, txt } = syncReceiptContent(el);
+            if (txt && !editing && !rich) receipts.push([el, txt]);
         }
         prevKey = key;
         prevSpeaker = who;
@@ -150,7 +161,8 @@ export function decorate() {
 }
 
 // ------------------------------------------------------------------ small system messages (§5.3c-C)
-// A compact receipt (…/sys/comment compact=true) truncates its option text to one line.
+// A plain compact receipt (…/sys/comment compact=true) truncates its option text to one line.
+// Embedded cards/media and interactive markup stay visible and retain their own controls.
 // Click / tap the divider text (or Enter / Space when focused) to expand the full text,
 // click again to collapse. Delegated on #chat: nothing is bound per message, nothing is
 // inserted — only an `ag2-ssb-open` class toggles, so ST's own click handlers (edit, copy)
@@ -160,6 +172,11 @@ let ssbDown = null;
 let ssbKey = null;
 let ssbResize = null;
 let ssbFrame = 0;
+
+function queueReceiptDecoration() {
+    if (ssbFrame) return;
+    ssbFrame = requestAnimationFrame(() => { ssbFrame = 0; decorate(); });
+}
 
 export function bindReceipts() {
     const chat = document.getElementById('chat');
@@ -185,7 +202,7 @@ export function bindReceipts() {
             for (const other of chat.querySelectorAll('.mes.smallSysMes.ag2-ssb-bar')) if (other !== mes) other.classList.remove('ag2-ssb-bar');
             if (!open) mes.classList.remove('ag2-ssb-bar');
         }
-        if (!t.closest('.mes_text')) return;
+        if (!t.closest('.mes_text') || mes.hasAttribute('data-ag2-rich')) return;
         const expanded = mes.classList.toggle('ag2-ssb-open');
         decorate();
         if (expanded) requestAnimationFrame(() => {
@@ -214,10 +231,7 @@ export function bindReceipts() {
     };
     chat.addEventListener('keydown', ssbKey);
     document.addEventListener('pointerdown', ssbDown, true);
-    ssbResize = new ResizeObserver(() => {
-        cancelAnimationFrame(ssbFrame);
-        ssbFrame = requestAnimationFrame(decorate);
-    });
+    ssbResize = new ResizeObserver(queueReceiptDecoration);
     ssbResize.observe(chat);
 }
 
@@ -231,6 +245,7 @@ export function unbindReceipts() {
     editMo = null;
     editObserved = new WeakSet();
     cancelAnimationFrame(ssbFrame);
+    ssbFrame = 0;
     ssbBound = ssbDown = ssbKey = null;
     document.querySelectorAll('#chat > .mes.smallSysMes.ag2-ssb-open').forEach(m => m.classList.remove('ag2-ssb-open'));
 }
@@ -244,6 +259,7 @@ export function undecorate() {
         el.removeAttribute('data-ag2-model');
         el.removeAttribute('data-ag2-clamp');
         el.removeAttribute('data-ag2-editing');
+        el.removeAttribute('data-ag2-rich');
         const txt = el.querySelector('.mes_text[data-ag2-clamp]');
         if (txt) for (const a of ['data-ag2-clamp', 'role', 'tabindex', 'aria-expanded', 'title']) txt.removeAttribute(a);
         el.querySelector('.timestamp')?.removeAttribute('data-ag2-time');
